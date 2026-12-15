@@ -172,8 +172,10 @@ const PROARTE = [{ chave: 'trena', id: '14 00546/2025', emp: 'Trena - Terraplena
   // reabilitação (TR SEI 17417500): só as 2 pontes; a do Acauã II também está no trecho de manutenção da Matera (g2)
   { chave: 'reab', id: '14 00816/2024', emp: 'Trena - Terraplenagem e Construções S.A.', vencido: false, desc: 'Reabilitação de 2 pontes' }, { chave: 'matera', id: '14 00728/2023', emp: 'Matera Engenharia Ltda', vencido: true }];
 { const acha = g => D.contratos.find(c => c.id === PROARTE.find(p => p.chave === g).id), mat = acha('matera'), reab = acha('reab'); D.contratos = D.contratos.filter(c => c !== mat && c !== reab);
-  // trecho da BR-304 que ficou sem contrato de rodovia: linha neutra de apoio
-  D.apoio = reab ? reab.segs.filter(s => !D.contratos.some(c => !c.vencido && c.segs.some(t => t.br === s.br && t.ki <= s.ki && t.kf >= s.kf))) : [];
+  // trecho da BR-304 (km 191,3-219,5) sem outro contrato do mapa: fica só a ponte da reabilitação, sem linha, km nem demais pontes
+  const livres = reab ? reab.segs.filter(s => !D.contratos.some(c => c.segs.some(t => t.br === s.br && t.ki <= s.ki && t.kf >= s.kf))) : [], livre = (br, k) => livres.some(s => s.br === br && k >= s.ki && k <= s.kf);
+  for (const br in D.marcos) D.marcos[br] = D.marcos[br].filter(m => !livre(br, m[0]));
+  D.oaes = D.oaes.filter(o => o.reab || !livre(o.br, o.km ?? o.kmDoc));
   for (const o of D.oaes) { const km = o.km ?? o.kmDoc; o.grupo = o.origem === 'TRENA' ? 'trena' : mat && mat.segs.some(s => s.br === o.br && km >= s.ki && km <= s.kf) ? 'matera' : 'outra'; o.g2 = o.grupo; if (o.reab) o.grupo = 'reab'; }
   for (const p of PROARTE) p.oaes = D.oaes.filter(o => o.grupo === p.chave || o.g2 === p.chave); }
 if (paletaSel) { let k = 0; for (const c of D.contratos) if (!c.vencido) c.cor = paletaSel.c[k++] || c.cor; }
@@ -336,9 +338,6 @@ map.on('load', async () => {
   map.addLayer({ id: 'clc', type: 'line', source: 'clc', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': COR_CLC, 'line-opacity': .8, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 2.2, 13, 4.5], 'line-dasharray': [.1, 2] } });
   // contratos: halo + linha (vencidos tracejados)
   const larg = ['interpolate', ['linear'], ['zoom'], 7, 2.6, 10, 4, 14, 6.5, 17, 9];
-  map.addSource('apoio', { type: 'geojson', data: fc(D.apoio.map(s => ({ type: 'Feature', properties: { br: s.br }, geometry: { type: 'LineString', coordinates: s.linha } }))) });
-  map.addLayer({ id: 'apoio', type: 'line', source: 'apoio', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#8b95a2', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.6, 14, 4] } });
-  map.addLayer({ id: 'esc-apoio', type: 'symbol', source: 'apoio', minzoom: 7.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'icon-image': ['concat', 'esc|', ['get', 'br']], 'icon-rotation-alignment': 'viewport', 'icon-padding': 6 } });
   map.addLayer({ id: 'ct-halo', type: 'line', source: 'ct', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-opacity': .85, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 5.4, 10, 7, 14, 10, 17, 13] } });
   map.addLayer({ id: 'ct-linha', type: 'line', source: 'ct', filter: ['!', ['get', 'venc']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'cor'], 'line-width': larg } });
   map.addLayer({ id: 'ct-venc', type: 'line', source: 'ct', filter: ['get', 'venc'], layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'cor'], 'line-opacity': .65, 'line-width': larg, 'line-dasharray': [2, 1.4] } });
@@ -373,7 +372,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'oae', type: 'symbol', source: 'oae', layout: { 'icon-image': ['concat', 'ponte-', ['get', 'grupo']], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
     'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 14 / 30, 14, 1], 'symbol-sort-key': ['case', ['get', 'pro'], 1, 0] } });
   // nomes de cidades e escudos das BRs por cima das pontes (texto sempre legível)
-  for (const id of ['esc-apoio', 'esc-br', 'fora3-pt', 'fora3', 'fora1-pt', 'fora1', 'cid3-pt', 'cid3', 'cid2-pt', 'cid2', 'cid1-pt', 'cid1']) map.moveLayer(id);
+  for (const id of ['esc-br', 'fora3-pt', 'fora3', 'fora1-pt', 'fora1', 'cid3-pt', 'cid3', 'cid2-pt', 'cid2', 'cid1-pt', 'cid1']) map.moveLayer(id);
   // mapa pronto
   prontos = true;
   aplicaTema(URLP.get('tema') || "ardosia");
