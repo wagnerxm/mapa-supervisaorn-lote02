@@ -43,6 +43,8 @@
   .it .tx b { display:block; font-size:12.5px; font-weight:600; color:#f1f3f6; line-height:1.25; }
   .it .tx small { display:block; font-size:10.5px; color:#8a92a0; margin-top:1px; }
   .it .ch { display:inline-block; margin:3px 4px 0 0; font-size:10px; border-radius:6px; padding:1px 6px; font-weight:600; background:rgba(255,255,255,.07); color:#c5cad3; }
+  .it.po { position:relative; } .it.po .tgl { position:absolute; right:10px; top:9px; } .it.po .tx b, .it.po .tx small { padding-right:40px; }
+  .it.po .chs { display:flex; gap:4px 5px; margin-top:5px; } .it.po .chs.g { display:grid; grid-template-columns:1fr 1fr; } .it.po .chs .ch { margin:0; white-space:nowrap; } .it.po .chs.g .ch { text-align:center; }
   .it.venc { opacity:.5; } .it.venc:has(.tgl:checked) { opacity:1; }
   .tgl { appearance:none; -webkit-appearance:none; margin:0; width:32px; height:19px; flex:0 0 32px; border-radius:10px; background:#3a404c; position:relative; cursor:pointer; box-shadow:inset 0 1px 2px rgba(0,0,0,.5); transition:background .2s; }
   .tgl::after { content:''; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:linear-gradient(180deg,#fff,#dfe3ea); box-shadow:0 1px 3px rgba(0,0,0,.45); transition:left .2s; }
@@ -171,7 +173,7 @@ const COR_CLC = paletaSel ? paletaSel.clc : '#ff00ff';
 // contratos PROARTE são só de pontes (sem linha de rodovia). Matera (manutenção, Lote 2): todas as OAEs dentro dos segmentos do contrato no SIGO; no trecho da Trena esse critério dá exatamente as 55 da relação
 const PROARTE = [{ chave: 'trena', id: '14 00546/2025', emp: 'Trena - Terraplenagem e Construções S.A.', vencido: false },
   // reabilitação (TR SEI 17417500): só as 2 pontes; a do Acauã II também está no trecho de manutenção da Matera (g2)
-  { chave: 'reab', id: '14 00816/2024', emp: 'Trena - Terraplenagem e Construções S.A.', vencido: false, desc: 'Reabilitação de 2 pontes' }, { chave: 'pass', id: '14 00730/2023', emp: 'Consórcio VIPETRO F DOIS', vencido: true, prog: 'Construção', un: 'passarelas' }, { chave: 'matera', id: '14 00728/2023', emp: 'Matera Engenharia Ltda', vencido: true }];
+  { chave: 'reab', id: '14 00816/2024', emp: 'Trena - Terraplenagem e Construções S.A.', vencido: false, desc: 'Reabilitação · 2 pontes' }, { chave: 'pass', id: '14 00730/2023', emp: 'Consórcio VIPETRO F DOIS', vencido: true, desc: '10 passarelas', un: 'passarelas' }, { chave: 'matera', id: '14 00728/2023', emp: 'Matera Engenharia Ltda', vencido: true }];
 { const acha = g => D.contratos.find(c => c.id === PROARTE.find(p => p.chave === g).id), mat = acha('matera'), reab = acha('reab'), pass = acha('pass'); D.contratos = D.contratos.filter(c => c !== mat && c !== reab && c !== pass);
   // trecho da BR-304 (km 191,3-219,5) sem outro contrato do mapa: fica só a ponte da reabilitação, sem linha, km nem demais pontes
   const livres = reab ? reab.segs.filter(s => !D.contratos.some(c => c.segs.some(t => t.br === s.br && t.ki <= s.ki && t.kf >= s.kf))) : [], livre = (br, k) => livres.some(s => s.br === br && k >= s.ki && k <= s.kf);
@@ -487,9 +489,10 @@ for (const c of D.contratos) {
 const vaiPontes = p => map.fitBounds(bbox(p.oaes.map(o => [o.lon, o.lat])), { padding: 50, maxZoom: 13, duration: 900 });
 const chaveOae = g => $(g === 'outra' ? 'tgOae' : 'tg_' + g);
 const ligaGrupo = g => { const cb = chaveOae(g); if (!cb.checked) { cb.checked = true; atualizaOaeVis(); } };
-for (const p of PROARTE) { const el = document.createElement('div'), porBr = {}; el.className = 'it' + (p.vencido ? ' venc' : '');
+for (const p of PROARTE) { const el = document.createElement('div'), porBr = {}; el.className = 'it po' + (p.vencido ? ' venc' : '');
   for (const o of p.oaes) porBr[o.br] = (porBr[o.br] || 0) + 1;
-  el.innerHTML = `<span class="bar" style="background:${corGrupo(p.chave)}"></span><span class="tx"><b>${esc(p.emp.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, ''))}</b><small>${p.id} · ${p.prog || 'PROARTE'} · ${p.desc || p.oaes.length + ' ' + (p.un || 'pontes')}</small>${p.desc ? p.oaes.map(o => `<span class="ch">BR-${o.br} · km ${f2(o.kmDoc)}</span>`).join('') : Object.keys(porBr).sort().map(b => `<span class="ch">BR-${b} · ${porBr[b]} ${p.un || 'pontes'}</span>`).join('')}</span><input type="checkbox" class="tgl" id="tg_${p.chave}" ${p.vencido ? '' : 'checked'} style="--c:${corGrupo(p.chave)}">`;
+  const chips = p.chave === 'reab' ? p.oaes.map(o => `BR-${o.br} · km ${f2(o.kmDoc)}`) : Object.keys(porBr).sort().map(b => `BR-${b} · ${porBr[b]} ${p.un || 'pontes'}`);
+  el.innerHTML = `<span class="bar" style="background:${corGrupo(p.chave)}"></span><span class="tx"><b>${esc(p.emp.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, ''))}</b><small>${p.id} · ${p.desc || 'PROARTE · ' + p.oaes.length + ' pontes'}</small><span class="chs${chips.length > 1 ? ' g' : ''}">${chips.map(t => `<span class="ch">${t}</span>`).join('')}</span></span><input type="checkbox" class="tgl" id="tg_${p.chave}" ${p.vencido ? '' : 'checked'} style="--c:${corGrupo(p.chave)}">`;
   el.querySelector('input').addEventListener('click', e => { e.stopPropagation(); atualizaOaeVis(); });
   el.addEventListener('click', () => { ligaGrupo(p.chave); vaiPontes(p); fecharSideMobile(); });
   $(p.vencido ? 'lstVenc' : 'lstAtivos').appendChild(el); }
