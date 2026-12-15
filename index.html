@@ -481,7 +481,7 @@ const chaveOae = g => $(g === 'outra' ? 'tgOae' : 'tg_' + g);
 const ligaGrupo = g => { const cb = chaveOae(g); if (!cb.checked) { cb.checked = true; atualizaOaeVis(); } };
 for (const p of PROARTE) { const el = document.createElement('div'), porBr = {}; el.className = 'it' + (p.vencido ? ' venc' : '');
   for (const o of p.oaes) porBr[o.br] = (porBr[o.br] || 0) + 1;
-  el.innerHTML = `<span class="bar" style="background:${corGrupo(p.chave)}"></span><span class="tx"><b>${esc(p.emp.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, ''))}</b><small>${p.id} · PROARTE · ${p.desc || p.oaes.length + ' pontes'}</small>${p.desc ? p.oaes.map(o => `<span class="ch">BR-${o.br} · km ${f2(o.kmDoc)}</span>`).join('') : Object.keys(porBr).sort().map(b => `<span class="ch">BR-${b} · ${porBr[b]} pontes</span>`).join('')}</span><input type="checkbox" class="tgl" id="tg_${p.chave}" checked style="--c:${corGrupo(p.chave)}">`;
+  el.innerHTML = `<span class="bar" style="background:${corGrupo(p.chave)}"></span><span class="tx"><b>${esc(p.emp.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, ''))}</b><small>${p.id} · PROARTE · ${p.desc || p.oaes.length + ' pontes'}</small>${p.desc ? p.oaes.map(o => `<span class="ch">BR-${o.br} · km ${f2(o.kmDoc)}</span>`).join('') : Object.keys(porBr).sort().map(b => `<span class="ch">BR-${b} · ${porBr[b]} pontes</span>`).join('')}</span><input type="checkbox" class="tgl" id="tg_${p.chave}" ${p.vencido ? '' : 'checked'} style="--c:${corGrupo(p.chave)}">`;
   el.querySelector('input').addEventListener('click', e => { e.stopPropagation(); atualizaOaeVis(); });
   el.addEventListener('click', () => { ligaGrupo(p.chave); vaiPontes(p); fecharSideMobile(); });
   $(p.vencido ? 'lstVenc' : 'lstAtivos').appendChild(el); }
