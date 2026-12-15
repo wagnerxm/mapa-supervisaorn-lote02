@@ -490,7 +490,7 @@ map.addControl(ctlTela, 'top-left');
 // ---------- botão de gerar PDF (abaixo da tela cheia) ----------
 map.addControl({ onAdd() {
   const el = document.createElement('div'); el.className = 'maplibregl-ctrl maplibregl-ctrl-group tc';
-  el.innerHTML = '<button type="button" class="bt" id="btPdf" title="Gerar PDF do mapa"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6M7 18H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h10v7H7z"/></svg></button>';
+  el.innerHTML = '<button type="button" class="bt" id="btPdf" title="Salvar o mapa em PDF ou imagem"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6M7 18H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h10v7H7z"/></svg></button>';
   el.firstChild.onclick = () => pdfUI.abre(); return el; }, onRemove() {} }, 'top-left');
 // ---------- botão de camadas (canto inferior esquerdo) ----------
 const ctlCamadas = { onAdd() {
@@ -811,8 +811,44 @@ const PDF_CANVAS = (() => {
     }
   };
 })();
+// ---------- converte o conteúdo da folha em SVG vetorial (mesmo desenho do PDF) ----------
+const PDF_SVG = (() => {
+  const W = { 150: '–', 151: '—', 149: '•', 146: '’', 147: '“', 148: '”', 133: '…' }, CAP = ['butt', 'round', 'square'], JUN = ['miter', 'round', 'bevel'];
+  const RX = /\[[^\]]*\]|<[0-9a-fA-F]*>|\/[^\s\/\[\]<>]+|[-+]?(?:\d+\.?\d*|\.\d+)|[A-Za-z*]+/g, xe = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const cor = a => '#' + a.slice(0, 3).map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+  return (doc, titulo) => {
+    const o = [], pilha = [], op = []; let st = { f: '#000000', s: '#000000', w: 1, J: 1, j: 1, d: '', a: 1 }, abertos = 0, d = '', clip = false, nc = 0, fs = 1, fn = 'F1', tc = 0, tr = 0, tm = null;
+    const pinta = (f, s, eo) => { if (!d) return; const at = []; at.push(`fill="${f ? st.f : 'none'}"`); if (f && eo) at.push('fill-rule="evenodd"');
+      if (s) at.push(`stroke="${st.s}" stroke-width="${st.w}"`, `stroke-linecap="${CAP[st.J]}" stroke-linejoin="${JUN[st.j]}"`); if (s && st.d) at.push(`stroke-dasharray="${st.d}"`); if (st.a < 1) at.push(`opacity="${st.a}"`);
+      o.push(`<path d="${d.trim()}" ${at.join(' ')}/>`); d = ''; };
+    for (const t of doc.o.slice(1).join('\n').match(RX) || []) {
+      const c = t[0]; if (c === '[' || c === '<' || c === '/' || c === '-' || c === '+' || c === '.' || (c >= '0' && c <= '9')) { op.push(t); continue; }
+      const a = op.map(Number);
+      switch (t) {
+        case 'q': pilha.push([st, abertos]); st = { ...st }; abertos = 0; break;
+        case 'Q': o.push('</g>'.repeat(abertos)); [st, abertos] = pilha.pop(); break;
+        case 'cm': o.push(`<g transform="matrix(${a.join(' ')})">`); abertos++; break;
+        case 'w': st.w = a[0]; break; case 'J': st.J = a[0]; break; case 'j': st.j = a[0]; break;
+        case 'd': st.d = op[0].slice(1, -1).trim().split(/\s+/).filter(Boolean).join(' '); break;
+        case 'rg': st.f = cor(a); break; case 'RG': st.s = cor(a); break; case 'gs': st.a = doc.gs[op[0].slice(1)] ?? 1; break;
+        case 'm': d += `M${a[0]} ${a[1]}`; break; case 'l': d += `L${a[0]} ${a[1]}`; break; case 'c': d += `C${a.join(' ')}`; break; case 'h': d += 'Z'; break;
+        case 're': d += `M${a[0]} ${a[1]}h${a[2]}v${a[3]}h${-a[2]}Z`; break;
+        case 'W': clip = true; break;
+        case 'n': if (clip) { const id = 'c' + nc++; o.push(`<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">`); abertos++; } clip = false; d = ''; break;
+        case 'f': pinta(1, 0); break; case 'f*': pinta(1, 0, 1); break; case 'S': pinta(0, 1); break; case 'B': pinta(1, 1); break; case 'B*': pinta(1, 1, 1); break;
+        case 'BT': tc = 0; break;
+        case 'Tf': fn = op[0].slice(1); fs = a[1]; break; case 'Tc': tc = a[0]; break; case 'Tr': tr = a[0]; break; case 'Tm': tm = a; break;
+        case 'Tj': { const hx = op[0].slice(1, -1); let s = ''; for (let i = 0; i < hx.length; i += 2) { const v = parseInt(hx.substr(i, 2), 16); s += W[v] || String.fromCharCode(v); }
+          const pr = `transform="matrix(${tm[0]} ${tm[1]} ${-tm[2]} ${-tm[3]} ${tm[4]} ${tm[5]})" font-family="Arial, Helvetica, sans-serif" font-size="${fs}"${fn === 'F2' ? ' font-weight="700"' : ''}${fn === 'F3' ? ' font-style="italic"' : ''}${tc ? ` letter-spacing="${tc}"` : ''}${st.a < 1 ? ` opacity="${st.a}"` : ''}`;
+          o.push(tr === 1 ? `<text ${pr} fill="none" stroke="${st.s}" stroke-width="${st.w}" stroke-linejoin="round">${xe(s)}</text>` : `<text ${pr} fill="${st.f}">${xe(s)}</text>`); break; }
+      }
+      op.length = 0;
+    }
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${doc.w}mm" height="${doc.h}mm" viewBox="0 0 ${doc.w} ${doc.h}"><title>${xe(titulo)}</title>\n${o.join('\n')}\n</svg>`;
+  };
+})();
 const PDF_COR = { mar: '#c9dce8', viz: '#edf1f5', vizL: '#cdd6df', rn: '#ffffff', borda: '#34506b', mun: '#c2cdd8', grade: '#a9bccd', txt: '#26384b', fraco: '#7d8a99', marT: '#5a7d9c', cab: '#1b212b', moldura: '#34506b', logo: '#1b212b' };
-async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, quadro = 'rn', titulo = 'MAPA DE CONTRATOS', recorte }) {
+async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, quadro = 'rn', titulo = 'MAPA DE CONTRATOS', logos = true, recorte }) {
   const T = PDF_COR, d = new PDFX.Doc(w, h), L = PDFX.larg, u = w / 1200, e = (base, min) => Math.max(min, base * Math.pow(u, .8)), M = 10 * Math.max(u, .45), CINZA = '#7d8590';
   const cts = D.contratos.filter(c => ids.includes(c.id)), gps = PROARTE.filter(p => grupos.includes(p.chave));
   const oaes = D.oaes.filter(o => grupos.includes(o.grupo) || (o.g2 !== 'outra' && grupos.includes(o.g2)) || (outras && o.grupo === 'outra'));
@@ -880,15 +916,16 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
     achou: for (let f = 1; f >= .4; f -= .01) { const k = K0 * f, bb = barra(k), ml = (w - LK * k) / 2, mt = (h - AK * k) / 2, X = ml - 10 * k, Y = mt - 10 * k, ok = q => !noRN(q, k, X, Y);
       const qr = [A[2] - rr * 2.6, A[1], A[2], A[1] + rr * 2.6], qe = [A[2] - bb.W, A[3] - bb.H, A[2], A[3]]; if (!ok(qr) || !ok(qe)) continue;
       const qgs = logos.flatMap(g => [[A[0], A[3] - g.H], [qe[0] - fo * 2 - g.W, A[3] - g.H], [(w - g.W) / 2, A[3] - g.H], [A[0], A[1]]].map(([x, y]) => ({ g, q: [x, y, x + g.W, y + g.H] }))).filter(({ q }) => q[0] >= A[0] - .01 && !bate(q, qr) && !bate(q, qe) && ok(q));
+      if (!logos) qgs.splice(0, qgs.length, { g: {}, q: [-1e6, -1e6, -1e6 + 1, -1e6 + 1] }); // sem logos: nada a reservar
       if (!qgs.length) continue;
       for (const l of legs) for (const [x, y] of borda(l.W, l.H)) { const ql = [x, y, x + l.W, y + l.H]; if (bate(ql, qr) || bate(ql, qe) || !ok(ql)) continue; const g = qgs.find(({ q }) => !bate(q, ql)); if (!g) continue;
         esc = k; ox = ml - b[0] * cx * Kg * k; oy = mt + b[3] * Kg * k; lg = l; pl = [x, y]; lo = g; ro = qr; es = qe; break achou; } }
     if (!lg) throw new Error('A legenda não coube fora do mapa nesta folha');
   } else {
     // mapa aproximado: legenda e logos numa faixa ao lado; rosa no canto superior direito e escala no inferior direito do mapa
-    const hg = lgh + vao * .7 + dgh; let z = 1, l;
+    const hg = logos ? lgh + vao * .7 + dgh : 0; let z = 1, l;
     for (; z > .4; z -= .04) { l = legenda(1, z); if (l.H + hg + fo * 3 <= h - 2 * M) break; }
-    lg = l; pl = [M, M]; FX = M + Math.max(l.W, lgw) + fo; const lf = FX - fo - M, A = [FX + fo, M + fo, w - M - fo, h - M - fo];
+    lg = l; pl = [M, M]; FX = M + Math.max(l.W, logos ? lgw : 0) + fo; const lf = FX - fo - M, A = [FX + fo, M + fo, w - M - fo, h - M - fo];
     lo = { g: { lado: false }, q: [M + (lf - lgw) / 2, h - M - hg, M + (lf + lgw) / 2, h - M] };
     const pts = []; cts.forEach(c => c.segs.forEach(sg => sg.linha.forEach(p => pts.push(p)))); oaes.forEach(o => pts.push([o.lon, o.lat]));
     for (let f = .94; f > .3; f -= .01) { const k = Math.min((A[2] - A[0]) * f / LK, (A[3] - A[1]) * f / AK), bb = barra(k), X = (A[0] + A[2]) / 2 - mx * k, Y = (A[1] + A[3]) / 2 + my * k;
@@ -1019,8 +1056,8 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
   lg.desenha(pl[0], pl[1]);
 
   // ---- logos e moldura
-  const { g: gl, q: ql } = lo; d.svg(document.querySelector('.logoimg svg').outerHTML, ql[0], ql[1], lgw, T.logo);
-  d.svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 781 199"><path fill="#22356b" fill-rule="evenodd" d="${DNIT_PATH}"/></svg>`, gl.lado ? ql[0] + lgw + vao : ql[0] + (lgw - dgw) / 2, gl.lado ? ql[1] + (lgh - dgh) / 2 : ql[1] + lgh + vao * .7, dgw);
+  const { g: gl, q: ql } = lo; if (logos) d.svg(document.querySelector('.logoimg svg').outerHTML, ql[0], ql[1], lgw, T.logo);
+  if (logos) d.svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 781 199"><path fill="#22356b" fill-rule="evenodd" d="${DNIT_PATH}"/></svg>`, gl.lado ? ql[0] + lgw + vao : ql[0] + (lgw - dgw) / 2, gl.lado ? ql[1] + (lgh - dgh) / 2 : ql[1] + lgh + vao * .7, dgw);
   d.ret(FX, M, w - M - FX, h - 2 * M, { s: T.moldura, w: e(.9, .25) });
   d.rec = recorte; return { doc: d, bytes: await d.bytes(titulo), info: { escala: Math.round(1e6 / esc), kms: km.length, semKm, numeros: km.filter(m => !(m.k % passoNum)).length, passoNum, semNum, semCid, falta, z: lg.z, cols: lg.cols } };
 }
@@ -1028,10 +1065,10 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
 const pdfUI = (() => {
   const FOLHAS = [['A4', 297, 210, '29,7 × 21 cm'], ['A3', 420, 297, '42 × 29,7 cm'], ['A2', 594, 420, '59,4 × 42 cm'], ['A1', 841, 594, '84,1 × 59,4 cm'], ['120 × 80', 1200, 800, 'cm'], ['150 × 100', 1500, 1000, 'cm']];
   const el = document.createElement('div'); el.className = 'pdfw'; el.hidden = true; document.body.appendChild(el);
-  const curto = t => esc(t.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, '')), est = { passo: 5, folha: 4, quadro: 'rn' };
+  const curto = t => esc(t.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, '')), est = { passo: 5, folha: 4, quadro: 'rn', logos: 'sim', fmt: 'pdf' };
   const linha = (tipo, id, ic, t, s) => `<label><input type="checkbox" data-t="${tipo}" data-id="${id}">${ic}<span><b>${t}</b><small>${s}</small></span></label>`;
   const ponte = g => g === 'pass' ? PASS_SVG(0, 24) : PONTE_SVG(corGrupo(g), escurece(corGrupo(g)), 22);
-  el.innerHTML = `<div class="pdfp" role="dialog" aria-modal="true" aria-label="Gerar PDF do mapa"><h3>Gerar PDF do mapa<button type="button" class="px" title="Fechar">✕</button></h3><div class="pdfc"><div class="op">
+  el.innerHTML = `<div class="pdfp" role="dialog" aria-modal="true" aria-label="Salvar o mapa"><h3>Salvar o mapa em PDF ou imagem<button type="button" class="px" title="Fechar">✕</button></h3><div class="pdfc"><div class="op">
     <h4>Contratos <span><button type="button" data-m="1">marcar todos</button> · <button type="button" data-m="">limpar</button></span></h4><div class="pl">${
     D.contratos.map(c => linha('ct', c.id, `<u style="background:${c.vencido ? '#7d8590' : c.cor}"></u>`, curto(c.emp), c.id + ' · ' + c.segs.map(s => 'BR-' + s.br).join(', ') + (c.vencido ? ' · vencido' : ''))).join('')
     + PROARTE.map(p => linha('gp', p.chave, `<i>${ponte(p.chave)}</i>`, curto(p.emp), p.id + ' · ' + (p.desc || p.oaes.length + ' pontes') + (p.vencido ? ' · vencido' : ''))).join('')
@@ -1040,7 +1077,9 @@ const pdfUI = (() => {
     <h4>Marcos de km a cada</h4><div class="sg" data-g="passo">${[1, 5, 10, 20, 50].map(v => `<button type="button" data-v="${v}">${v} km</button>`).join('')}</div>
     <h4>Tamanho da folha</h4><div class="sg t" data-g="folha">${FOLHAS.map((f, i) => `<button type="button" data-v="${i}">${f[0]}<small>${f[3]}</small></button>`).join('')}</div>
     <h4>Enquadramento</h4><div class="sg" data-g="quadro"><button type="button" data-v="rn">RN inteiro</button><button type="button" data-v="contratos">Só os contratos marcados</button></div>
-    <div class="av"></div></div><div class="pv"><h4>Pré-visualização <span class="pvd">clique na folha para ampliar</span></h4><div class="pvc"><canvas></canvas><div class="pvm">Calculando…</div></div></div></div><div class="pf"><button type="button" class="px">Cancelar</button><button type="button" class="ok">Gerar PDF</button></div></div>`;
+    <h4>Logos</h4><div class="sg" data-g="logos"><button type="button" data-v="sim">Com logos</button><button type="button" data-v="nao">Sem logos</button></div>
+    <h4>Salvar como</h4><div class="sg" data-g="fmt"><button type="button" data-v="pdf">PDF</button><button type="button" data-v="svg">Imagem vetorial (SVG)</button></div>
+    <div class="av"></div></div><div class="pv"><h4>Pré-visualização <span class="pvd">clique na folha para ampliar</span></h4><div class="pvc"><canvas></canvas><div class="pvm">Calculando…</div></div></div></div><div class="pf"><button type="button" class="px">Cancelar</button><button type="button" class="ok">Salvar PDF</button></div></div>`;
   const av = el.querySelector('.av'), ok = el.querySelector('.ok'), tit = el.querySelector('input[type=text]'), cks = [...el.querySelectorAll('input[type=checkbox]')];
   let vez = 0, pronto = null, rel = 0, zoom = 1, foco = null;
   const pvc = el.querySelector('.pvc'), cv = pvc.querySelector('canvas'), pvm = pvc.querySelector('.pvm'), pvd = el.querySelector('.pvd');
@@ -1053,12 +1092,13 @@ const pdfUI = (() => {
   cv.addEventListener('click', ev => { const b = cv.getBoundingClientRect(); foco = zoom > 1 ? null : [(ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height]; zoom = zoom > 1 ? 1 : 3; previa(); });
   new ResizeObserver(() => { if (!el.hidden) previa(); }).observe(pvc);
   const pinta = () => el.querySelectorAll('.sg').forEach(g => g.querySelectorAll('button').forEach(b => { const s = b.dataset.v === String(est[g.dataset.g]); b.classList.toggle('s', s); b.setAttribute('aria-pressed', s); }));
-  const opcoes = () => { const f = FOLHAS[est.folha], m = t => cks.filter(c => c.checked && c.dataset.t === t).map(c => c.dataset.id); return { w: f[1], h: f[2], passo: est.passo, quadro: est.quadro, ids: m('ct'), grupos: m('gp'), outras: m('ou').length > 0, titulo: tit.value.trim() || 'MAPA DE CONTRATOS' }; };
+  const opcoes = () => { const f = FOLHAS[est.folha], m = t => cks.filter(c => c.checked && c.dataset.t === t).map(c => c.dataset.id); return { w: f[1], h: f[2], passo: est.passo, quadro: est.quadro, ids: m('ct'), grupos: m('gp'), outras: m('ou').length > 0, titulo: tit.value.trim() || 'MAPA DE CONTRATOS', logos: est.logos === 'sim' }; };
+  const rotulo = () => { ok.textContent = est.fmt === 'svg' ? 'Salvar imagem' : 'Salvar PDF'; };
   const aviso = (cls, t) => { av.className = 'av ' + cls; av.textContent = t; };
   // monta o PDF de verdade a cada mudança: o aviso mostra o que vai sair, e o botão só entrega
   const calcula = () => { clearTimeout(rel); pronto = null; ok.disabled = true; const n = ++vez, o = opcoes();
     if (!o.ids.length && !o.grupos.length && !o.outras) { pvm.hidden = false; pvm.textContent = 'Nada marcado'; cv.width = 0; cv.style.width = '0'; return aviso('at', 'Marque pelo menos um contrato.'); }
-    aviso('', 'Calculando…'); pvm.hidden = false; pvm.textContent = 'Calculando…'; rel = setTimeout(async () => { try { const r = await geraPdfMapa(o); if (n !== vez) return; const i = r.info, f = FOLHAS[est.folha][0]; pronto = { ...r, nome: `${o.titulo} - ${f.replace(/ × /, 'x')} - km ${o.passo}.pdf`.replace(/[\\/:*?"<>|]/g, '-') }; ok.disabled = false; requestAnimationFrame(previa);
+    aviso('', 'Calculando…'); pvm.hidden = false; pvm.textContent = 'Calculando…'; rel = setTimeout(async () => { try { const r = await geraPdfMapa(o); if (n !== vez) return; const i = r.info, f = FOLHAS[est.folha][0]; pronto = { ...r, nome: `${o.titulo} - ${f.replace(/ × /, 'x')} - km ${o.passo}`.replace(/[\\/:*?"<>|]/g, '-') }; ok.disabled = false; requestAnimationFrame(previa);
       const e = 'Escala 1:' + (Math.round(i.escala / 1000) * 1000).toLocaleString('pt-BR') + '. ';
       if (!i.kms) aviso('bo', e + 'Sem marcos de km: só pontes marcadas.');
       else if (i.passoNum !== o.passo) aviso('at', e + `Nesta folha não há espaço para numerar todo km: sai um ponto a cada 1 km e o número a cada ${i.passoNum}. Para numerar todos, use uma folha maior.`);
@@ -1066,11 +1106,11 @@ const pdfUI = (() => {
       else aviso('bo', e + `Todos os ${i.numeros} marcos de km cabem nesta folha.`);
     } catch (x) { console.error(x); if (n === vez) aviso('at', 'Não foi possível montar o PDF com estas opções. Tente outra folha.'); } }, 180); };
   const fecha = () => { el.hidden = true; vez++; clearTimeout(rel); pronto = null; };
-  const abre = () => { zoom = 1; for (const c of cks) c.checked = c.dataset.t === 'ct' ? visiveis.has(c.dataset.id) : c.dataset.t === 'gp' ? $('tg_' + c.dataset.id).checked : false; el.hidden = false; pinta(); calcula(); };
+  const abre = () => { zoom = 1; rotulo(); for (const c of cks) c.checked = c.dataset.t === 'ct' ? visiveis.has(c.dataset.id) : c.dataset.t === 'gp' ? $('tg_' + c.dataset.id).checked : false; el.hidden = false; pinta(); calcula(); };
   el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (ev.target === el || (b && b.classList.contains('px'))) return fecha(); if (!b) return;
     if ('m' in b.dataset) { cks.forEach(c => c.checked = !!b.dataset.m); calcula(); }
-    else if (b.dataset.v) { const g = b.parentNode.dataset.g; est[g] = g === 'quadro' ? b.dataset.v : +b.dataset.v; pinta(); calcula(); }
-    else if (b === ok && pronto) { const u = URL.createObjectURL(new Blob([pronto.bytes], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = pronto.nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); aviso('bo', 'PDF gerado: ' + pronto.nome); } });
+    else if (b.dataset.v) { const g = b.parentNode.dataset.g; est[g] = ['quadro', 'logos', 'fmt'].includes(g) ? b.dataset.v : +b.dataset.v; pinta(); if (g === 'fmt') rotulo(); else calcula(); }
+    else if (b === ok && pronto) { const svg = est.fmt === 'svg', nome = pronto.nome + (svg ? '.svg' : '.pdf'), u = URL.createObjectURL(svg ? new Blob([PDF_SVG(pronto.doc, opcoes().titulo)], { type: 'image/svg+xml' }) : new Blob([pronto.bytes], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); aviso('bo', (svg ? 'Imagem salva: ' : 'PDF salvo: ') + nome); } });
   cks.forEach(c => c.addEventListener('change', calcula)); tit.addEventListener('input', calcula);
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !el.hidden) fecha(); });
   return { abre, fecha, opcoes };
