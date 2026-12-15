@@ -150,10 +150,11 @@
   .sg small { display:block; font-size:10px; opacity:.65; font-weight:400; }
   .pdfp input[type=text] { width:100%; background:#0f1217; border:1px solid rgba(255,255,255,.11); border-radius:8px; color:#e8ebf0; padding:8px 10px; font:inherit; margin-bottom:15px; }
   .av { border:1px solid rgba(255,255,255,.1); border-radius:8px; padding:8px 10px; font-size:11.5px; line-height:1.45; min-height:52px; color:#b9c0cb; } .av.bo { background:#12271f; border-color:#1f6b50; color:#a9e3cd; } .av.at { background:#2e2412; border-color:#80601f; color:#f0d49a; }
-  .pf { display:flex; justify-content:flex-end; gap:9px; padding:13px 20px; border-top:1px solid rgba(255,255,255,.08); }
+  .pf { display:flex; justify-content:flex-end; align-items:center; gap:9px; padding:12px 20px; border-top:1px solid rgba(255,255,255,.08); flex-wrap:wrap; }
+  .pfo { margin-right:auto; display:flex; gap:22px; flex-wrap:wrap; } .pfo > div { display:flex; align-items:center; gap:9px; } .pfo span { font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:#8a92a0; font-weight:600; } .pdfp .pfo .sg { margin:0; } .pdfp .pfo .sg button { padding:7px 12px; flex:none; }
   .pdfp .pf button { padding:9px 18px; border-radius:9px; background:rgba(255,255,255,.08); } .pdfp .pf .ok { background:#e9ecf2; color:#161a21; font-weight:600; } .pdfp .pf .ok:disabled { opacity:.4; cursor:default; }
   .pdfp button:focus-visible, .pl input:focus-visible { outline:2px solid #8fbcf2; outline-offset:1px; }
-  @media (max-width: 900px) { .pdfw { padding:0; } .pdfp { height:100%; border-radius:0; } .pdfc { grid-template-columns:1fr; gap:14px; overflow:auto; } .pdfc .op { overflow:visible; } .pv { order:-1; min-height:auto; } .pdfc { grid-template-rows:auto auto; align-content:start; } .pvc { flex:none; height:62vw; max-height:420px; } .pl { max-height:250px; } .pdfp input[type=text] { font-size:16px; } }
+  @media (max-width: 900px) { .pfo { width:100%; gap:8px; } .pfo > div { width:100%; justify-content:space-between; } .pf { padding:10px 14px; } .pdfw { padding:0; } .pdfp { height:100%; border-radius:0; } .pdfc { grid-template-columns:1fr; gap:14px; overflow:auto; } .pdfc .op { overflow:visible; } .pv { order:-1; min-height:auto; } .pdfc { grid-template-rows:auto auto; align-content:start; } .pvc { flex:none; height:62vw; max-height:420px; } .pl { max-height:250px; } .pdfp input[type=text] { font-size:16px; } }
 </style>
 </head>
 <body>
@@ -1077,9 +1078,7 @@ const pdfUI = (() => {
     <h4>Marcos de km a cada</h4><div class="sg" data-g="passo">${[1, 5, 10, 20, 50].map(v => `<button type="button" data-v="${v}">${v} km</button>`).join('')}</div>
     <h4>Tamanho da folha</h4><div class="sg t" data-g="folha">${FOLHAS.map((f, i) => `<button type="button" data-v="${i}">${f[0]}<small>${f[3]}</small></button>`).join('')}</div>
     <h4>Enquadramento</h4><div class="sg" data-g="quadro"><button type="button" data-v="rn">RN inteiro</button><button type="button" data-v="contratos">Só os contratos marcados</button></div>
-    <h4>Logos</h4><div class="sg" data-g="logos"><button type="button" data-v="sim">Com logos</button><button type="button" data-v="nao">Sem logos</button></div>
-    <h4>Salvar como</h4><div class="sg" data-g="fmt"><button type="button" data-v="pdf">PDF</button><button type="button" data-v="svg">Imagem vetorial (SVG)</button></div>
-    <div class="av"></div></div><div class="pv"><h4>Pré-visualização <span class="pvd">clique na folha para ampliar</span></h4><div class="pvc"><canvas></canvas><div class="pvm">Calculando…</div></div></div></div><div class="pf"><button type="button" class="px">Cancelar</button><button type="button" class="ok">Salvar PDF</button></div></div>`;
+    <div class="av"></div></div><div class="pv"><h4>Pré-visualização <span class="pvd">clique na folha para ampliar</span></h4><div class="pvc"><canvas></canvas><div class="pvm">Calculando…</div></div></div></div><div class="pf"><div class="pfo"><div><span>Logos</span><div class="sg" data-g="logos"><button type="button" data-v="sim">Com logos</button><button type="button" data-v="nao">Sem logos</button></div></div><div><span>Salvar como</span><div class="sg" data-g="fmt"><button type="button" data-v="pdf">PDF</button><button type="button" data-v="svg">Imagem vetorial (SVG)</button></div></div></div><button type="button" class="px">Cancelar</button><button type="button" class="ok">Salvar PDF</button></div></div>`;
   const av = el.querySelector('.av'), ok = el.querySelector('.ok'), tit = el.querySelector('input[type=text]'), cks = [...el.querySelectorAll('input[type=checkbox]')];
   let vez = 0, pronto = null, rel = 0, zoom = 1, foco = null;
   const pvc = el.querySelector('.pvc'), cv = pvc.querySelector('canvas'), pvm = pvc.querySelector('.pvm'), pvd = el.querySelector('.pvd');
