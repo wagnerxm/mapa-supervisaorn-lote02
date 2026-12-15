@@ -849,7 +849,7 @@ const PDF_SVG = (() => {
   };
 })();
 const PDF_COR = { mar: '#c9dce8', viz: '#edf1f5', vizL: '#cdd6df', rn: '#ffffff', borda: '#34506b', mun: '#c2cdd8', grade: '#a9bccd', txt: '#26384b', fraco: '#7d8a99', marT: '#5a7d9c', cab: '#1b212b', moldura: '#34506b', logo: '#1b212b' };
-async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, quadro = 'rn', titulo = 'MAPA DE CONTRATOS', logos = true, recorte }) {
+async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, quadro = 'rn', titulo = 'MAPA DE CONTRATOS', logos = true, legTam = 0, recorte }) {
   const T = PDF_COR, d = new PDFX.Doc(w, h), L = PDFX.larg, u = w / 1200, e = (base, min) => Math.max(min, base * Math.pow(u, .8)), M = 10 * Math.max(u, .45), CINZA = '#7d8590';
   const cts = D.contratos.filter(c => ids.includes(c.id)), gps = PROARTE.filter(p => grupos.includes(p.chave));
   const oaes = D.oaes.filter(o => grupos.includes(o.grupo) || (o.g2 !== 'outra' && grupos.includes(o.g2)) || (outras && o.grupo === 'outra'));
@@ -912,7 +912,7 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
     const noRN = (q, k, X, Y) => { const c = (v, o, t, n) => Math.max(0, Math.min(n, t((v - o) / k / CE))), i0 = c(q[0] - folga, X, Math.floor, nx), i1 = c(q[2] + folga, X, Math.ceil, nx), j0 = c(q[1] - folga, Y, Math.floor, ny), j1 = c(q[3] + folga, Y, Math.ceil, ny); return S[j1][i1] - S[j0][i1] - S[j1][i0] + S[j0][i0] > 0; };
     const bate = (a, c) => a[0] < c[2] + fo && a[2] > c[0] - fo && a[1] < c[3] + fo && a[3] > c[1] - fo, A = [M + fo, M + fo, w - M - fo, h - M - fo];
     const borda = (W, H) => { const o = [], dx = A[2] - W - A[0], dy = A[3] - H - A[1]; if (dx < 0 || dy < 0) return o; for (let i = 0; i <= 24; i++) { o.push([A[0] + dx * i / 24, A[1]], [A[0], A[1] + dy * i / 24], [A[0] + dx * i / 24, A[3] - H], [A[2] - W, A[1] + dy * i / 24]); } return o; };
-    const logos = [{ W: lgw + vao + dgw, H: lgh, lado: true }, { W: lgw, H: lgh + vao * .7 + dgh, lado: false }], legs = []; for (const z of [1, .93, .86, .8, .72, .64]) for (const c of [1, 2, 3, 4]) legs.push(legenda(c, z));
+    const logos = [{ W: lgw + vao + dgw, H: lgh, lado: true }, { W: lgw, H: lgh + vao * .7 + dgh, lado: false }], legs = []; for (const z of legTam ? [legTam] : [1, .93, .86, .8, .72, .64]) for (const c of [1, 2, 3, 4]) legs.push(legenda(c, z));
     // o RN fica sempre no centro da folha; a rosa fica no canto superior direito e a escala no inferior direito; só o tamanho do mapa diminui até nada encostar no estado
     achou: for (let f = 1; f >= .4; f -= .01) { const k = K0 * f, bb = barra(k), ml = (w - LK * k) / 2, mt = (h - AK * k) / 2, X = ml - 10 * k, Y = mt - 10 * k, ok = q => !noRN(q, k, X, Y);
       const qr = [A[2] - rr * 2.6, A[1], A[2], A[1] + rr * 2.6], qe = [A[2] - bb.W, A[3] - bb.H, A[2], A[3]]; if (!ok(qr) || !ok(qe)) continue;
@@ -921,11 +921,12 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
       if (!qgs.length) continue;
       for (const l of legs) for (const [x, y] of borda(l.W, l.H)) { const ql = [x, y, x + l.W, y + l.H]; if (bate(ql, qr) || bate(ql, qe) || !ok(ql)) continue; const g = qgs.find(({ q }) => !bate(q, ql)); if (!g) continue;
         esc = k; ox = ml - b[0] * cx * Kg * k; oy = mt + b[3] * Kg * k; lg = l; pl = [x, y]; lo = g; ro = qr; es = qe; break achou; } }
-    if (!lg) throw new Error('A legenda não coube fora do mapa nesta folha');
+    if (!lg) throw new Error('LEGENDA');
   } else {
     // mapa aproximado: legenda e logos numa faixa ao lado; rosa no canto superior direito e escala no inferior direito do mapa
     const hg = logos ? lgh + vao * .7 + dgh : 0; let z = 1, l;
-    for (; z > .4; z -= .04) { l = legenda(1, z); if (l.H + hg + fo * 3 <= h - 2 * M) break; }
+    if (legTam) { for (const c of [1, 2, 3]) { l = legenda(c, legTam); if (l.H + hg + fo * 3 <= h - 2 * M) break; } if (l.H + hg + fo * 3 > h - 2 * M || l.W > w * .55) throw new Error('LEGENDA'); }
+    else for (; z > .4; z -= .04) { l = legenda(1, z); if (l.H + hg + fo * 3 <= h - 2 * M) break; }
     lg = l; pl = [M, M]; FX = M + Math.max(l.W, logos ? lgw : 0) + fo; const lf = FX - fo - M, A = [FX + fo, M + fo, w - M - fo, h - M - fo];
     lo = { g: { lado: false }, q: [M + (lf - lgw) / 2, h - M - hg, M + (lf + lgw) / 2, h - M] };
     const pts = []; cts.forEach(c => c.segs.forEach(sg => sg.linha.forEach(p => pts.push(p)))); oaes.forEach(o => pts.push([o.lon, o.lat]));
@@ -1066,7 +1067,7 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
 const pdfUI = (() => {
   const FOLHAS = [['A4', 297, 210, '29,7 × 21 cm'], ['A3', 420, 297, '42 × 29,7 cm'], ['A2', 594, 420, '59,4 × 42 cm'], ['A1', 841, 594, '84,1 × 59,4 cm'], ['120 × 80', 1200, 800, 'cm'], ['150 × 100', 1500, 1000, 'cm']];
   const el = document.createElement('div'); el.className = 'pdfw'; el.hidden = true; document.body.appendChild(el);
-  const curto = t => esc(t.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, '')), est = { passo: 5, folha: 4, quadro: 'rn', logos: 'sim', fmt: 'pdf' };
+  const curto = t => esc(t.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, '')), est = { passo: 5, folha: 4, quadro: 'rn', logos: 'sim', fmt: 'pdf', leg: '0' };
   const linha = (tipo, id, ic, t, s) => `<label><input type="checkbox" data-t="${tipo}" data-id="${id}">${ic}<span><b>${t}</b><small>${s}</small></span></label>`;
   const ponte = g => g === 'pass' ? PASS_SVG(0, 24) : PONTE_SVG(corGrupo(g), escurece(corGrupo(g)), 22);
   el.innerHTML = `<div class="pdfp" role="dialog" aria-modal="true" aria-label="Salvar o mapa"><h3>Salvar o mapa em PDF ou imagem<button type="button" class="px" title="Fechar">✕</button></h3><div class="pdfc"><div class="op">
@@ -1078,7 +1079,7 @@ const pdfUI = (() => {
     <h4>Marcos de km a cada</h4><div class="sg" data-g="passo">${[1, 5, 10, 20, 50].map(v => `<button type="button" data-v="${v}">${v} km</button>`).join('')}</div>
     <h4>Tamanho da folha</h4><div class="sg t" data-g="folha">${FOLHAS.map((f, i) => `<button type="button" data-v="${i}">${f[0]}<small>${f[3]}</small></button>`).join('')}</div>
     <h4>Enquadramento</h4><div class="sg" data-g="quadro"><button type="button" data-v="rn">RN inteiro</button><button type="button" data-v="contratos">Só os contratos marcados</button></div>
-    <div class="av"></div></div><div class="pv"><h4>Pré-visualização <span class="pvd">clique na folha para ampliar</span></h4><div class="pvc"><canvas></canvas><div class="pvm">Calculando…</div></div></div></div><div class="pf"><div class="pfo"><div><span>Logos</span><div class="sg" data-g="logos"><button type="button" data-v="sim">Com logos</button><button type="button" data-v="nao">Sem logos</button></div></div><div><span>Salvar como</span><div class="sg" data-g="fmt"><button type="button" data-v="pdf">PDF</button><button type="button" data-v="svg">Imagem vetorial (SVG)</button></div></div></div><button type="button" class="px">Cancelar</button><button type="button" class="ok">Salvar PDF</button></div></div>`;
+    <div class="av"></div></div><div class="pv"><h4>Pré-visualização <span class="pvd">clique na folha para ampliar</span></h4><div class="pvc"><canvas></canvas><div class="pvm">Calculando…</div></div></div></div><div class="pf"><div class="pfo"><div><span>Legenda</span><div class="sg" data-g="leg">${[['0', 'Automático'], ['0.8', '80%'], ['1', '100%'], ['1.25', '125%'], ['1.5', '150%']].map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div></div><div><span>Logos</span><div class="sg" data-g="logos"><button type="button" data-v="sim">Com logos</button><button type="button" data-v="nao">Sem logos</button></div></div><div><span>Salvar como</span><div class="sg" data-g="fmt"><button type="button" data-v="pdf">PDF</button><button type="button" data-v="svg">Imagem vetorial (SVG)</button></div></div></div><button type="button" class="px">Cancelar</button><button type="button" class="ok">Salvar PDF</button></div></div>`;
   const av = el.querySelector('.av'), ok = el.querySelector('.ok'), tit = el.querySelector('input[type=text]'), cks = [...el.querySelectorAll('input[type=checkbox]')];
   let vez = 0, pronto = null, rel = 0, zoom = 1, foco = null;
   const pvc = el.querySelector('.pvc'), cv = pvc.querySelector('canvas'), pvm = pvc.querySelector('.pvm'), pvd = el.querySelector('.pvd');
@@ -1091,24 +1092,26 @@ const pdfUI = (() => {
   cv.addEventListener('click', ev => { const b = cv.getBoundingClientRect(); foco = zoom > 1 ? null : [(ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height]; zoom = zoom > 1 ? 1 : 3; previa(); });
   new ResizeObserver(() => { if (!el.hidden) previa(); }).observe(pvc);
   const pinta = () => el.querySelectorAll('.sg').forEach(g => g.querySelectorAll('button').forEach(b => { const s = b.dataset.v === String(est[g.dataset.g]); b.classList.toggle('s', s); b.setAttribute('aria-pressed', s); }));
-  const opcoes = () => { const f = FOLHAS[est.folha], m = t => cks.filter(c => c.checked && c.dataset.t === t).map(c => c.dataset.id); return { w: f[1], h: f[2], passo: est.passo, quadro: est.quadro, ids: m('ct'), grupos: m('gp'), outras: m('ou').length > 0, titulo: tit.value.trim() || 'MAPA DE CONTRATOS', logos: est.logos === 'sim' }; };
+  const opcoes = () => { const f = FOLHAS[est.folha], m = t => cks.filter(c => c.checked && c.dataset.t === t).map(c => c.dataset.id); return { w: f[1], h: f[2], passo: est.passo, quadro: est.quadro, ids: m('ct'), grupos: m('gp'), outras: m('ou').length > 0, titulo: tit.value.trim() || 'MAPA DE CONTRATOS', logos: est.logos === 'sim', legTam: +est.leg }; };
   const rotulo = () => { ok.textContent = est.fmt === 'svg' ? 'Salvar imagem' : 'Salvar PDF'; };
   const aviso = (cls, t) => { av.className = 'av ' + cls; av.textContent = t; };
   // monta o PDF de verdade a cada mudança: o aviso mostra o que vai sair, e o botão só entrega
   const calcula = () => { clearTimeout(rel); pronto = null; ok.disabled = true; const n = ++vez, o = opcoes();
     if (!o.ids.length && !o.grupos.length && !o.outras) { pvm.hidden = false; pvm.textContent = 'Nada marcado'; cv.width = 0; cv.style.width = '0'; return aviso('at', 'Marque pelo menos um contrato.'); }
     aviso('', 'Calculando…'); pvm.hidden = false; pvm.textContent = 'Calculando…'; rel = setTimeout(async () => { try { const r = await geraPdfMapa(o); if (n !== vez) return; const i = r.info, f = FOLHAS[est.folha][0]; pronto = { ...r, nome: `${o.titulo} - ${f.replace(/ × /, 'x')} - km ${o.passo}`.replace(/[\\/:*?"<>|]/g, '-') }; ok.disabled = false; requestAnimationFrame(previa);
-      const e = 'Escala 1:' + (Math.round(i.escala / 1000) * 1000).toLocaleString('pt-BR') + '. ';
+      let e = 'Escala 1:' + (Math.round(i.escala / 1000) * 1000).toLocaleString('pt-BR') + '. ';
+      // legenda em tamanho fixo: compara com o automático para dizer quanto o mapa encolheu
+      if (o.legTam) { const a = await geraPdfMapa({ ...o, legTam: 0 }); if (n !== vez) return; const red = Math.round((1 - a.info.escala / i.escala) * 100); if (red >= 5) e += `Com a legenda neste tamanho, o mapa ficou ${red}% menor. `; }
       if (!i.kms) aviso('bo', e + 'Sem marcos de km: só pontes marcadas.');
       else if (i.passoNum !== o.passo) aviso('at', e + `Nesta folha não há espaço para numerar todo km: sai um ponto a cada 1 km e o número a cada ${i.passoNum}. Para numerar todos, use uma folha maior.`);
       else if (i.semNum) aviso(i.semNum / i.numeros > .05 ? 'at' : 'bo', e + `${i.numeros - i.semNum} de ${i.numeros} km numerados; ${i.semNum <= 3 ? 'não há espaço para o número em ' + i.semKm.join(', ') : 'em ' + i.semNum + ' pontos, quase todos junto de pontes, não há espaço para o número'}.`);
       else aviso('bo', e + `Todos os ${i.numeros} marcos de km cabem nesta folha.`);
-    } catch (x) { console.error(x); if (n === vez) aviso('at', 'Não foi possível montar o PDF com estas opções. Tente outra folha.'); } }, 180); };
+    } catch (x) { if (n !== vez) return; pvm.hidden = false; pvm.textContent = 'Sem prévia'; if (x.message === 'LEGENDA') aviso('at', 'A legenda neste tamanho não cabe na folha sem cobrir o mapa. Escolha um tamanho menor de legenda, "Automático" ou uma folha maior.'); else { console.error(x); aviso('at', 'Não foi possível montar o PDF com estas opções. Tente outra folha.'); } } }, 180); };
   const fecha = () => { el.hidden = true; vez++; clearTimeout(rel); pronto = null; };
   const abre = () => { zoom = 1; rotulo(); for (const c of cks) c.checked = c.dataset.t === 'ct' ? visiveis.has(c.dataset.id) : c.dataset.t === 'gp' ? $('tg_' + c.dataset.id).checked : false; el.hidden = false; pinta(); calcula(); };
   el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (ev.target === el || (b && b.classList.contains('px'))) return fecha(); if (!b) return;
     if ('m' in b.dataset) { cks.forEach(c => c.checked = !!b.dataset.m); calcula(); }
-    else if (b.dataset.v) { const g = b.parentNode.dataset.g; est[g] = ['quadro', 'logos', 'fmt'].includes(g) ? b.dataset.v : +b.dataset.v; pinta(); if (g === 'fmt') rotulo(); else calcula(); }
+    else if (b.dataset.v) { const g = b.parentNode.dataset.g; est[g] = ['quadro', 'logos', 'fmt', 'leg'].includes(g) ? b.dataset.v : +b.dataset.v; pinta(); if (g === 'fmt') rotulo(); else calcula(); }
     else if (b === ok && pronto) { const svg = est.fmt === 'svg', nome = pronto.nome + (svg ? '.svg' : '.pdf'), u = URL.createObjectURL(svg ? new Blob([PDF_SVG(pronto.doc, opcoes().titulo)], { type: 'image/svg+xml' }) : new Blob([pronto.bytes], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); aviso('bo', (svg ? 'Imagem salva: ' : 'PDF salvo: ') + nome); } });
   cks.forEach(c => c.addEventListener('change', calcula)); tit.addEventListener('input', calcula);
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !el.hidden) fecha(); });
