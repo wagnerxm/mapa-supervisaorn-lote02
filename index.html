@@ -165,10 +165,10 @@ const PALETAS = [
 ];
 const paletaSel = PALETAS[+(URLP.get('paleta') ?? /*__PALETA__*/7)] || null;
 const COR_CLC = paletaSel ? paletaSel.clc : '#ff00ff';
-// contratos PROARTE são só de pontes (sem linha de rodovia). Matera: OAEs PROARTE da planilha Lote 2 dentro dos segmentos do contrato
+// contratos PROARTE são só de pontes (sem linha de rodovia). Matera (manutenção, Lote 2): todas as OAEs dentro dos segmentos do contrato no SIGO; no trecho da Trena esse critério dá exatamente as 55 da relação
 const PROARTE = [{ chave: 'trena', id: '14 00546/2025', emp: 'Trena - Terraplenagem e Construções S.A.', vencido: false }, { chave: 'matera', id: '14 00728/2023', emp: 'Matera Engenharia Ltda', vencido: true }];
 { const mat = D.contratos.find(c => c.id === PROARTE[1].id); D.contratos = D.contratos.filter(c => c !== mat);
-  for (const o of D.oaes) { const km = o.km ?? o.kmDoc; o.grupo = o.origem === 'TRENA' ? 'trena' : o.origem && mat && mat.segs.some(s => s.br === o.br && km >= s.ki && km <= s.kf) ? 'matera' : 'outra'; }
+  for (const o of D.oaes) { const km = o.km ?? o.kmDoc; o.grupo = o.origem === 'TRENA' ? 'trena' : mat && mat.segs.some(s => s.br === o.br && km >= s.ki && km <= s.kf) ? 'matera' : 'outra'; }
   for (const p of PROARTE) p.oaes = D.oaes.filter(o => o.grupo === p.chave); }
 if (paletaSel) { let k = 0; for (const c of D.contratos) if (!c.vencido) c.cor = paletaSel.c[k++] || c.cor; }
 const COR_PONTE = (() => { const p = URLP.get('cores'); if (p) { const [a, b] = p.split(','); return { pro: '#' + a, outra: '#' + b }; } return /*__CORES__*/{ pro: '#0f9d77', outra: '#6b7785' }; })();
@@ -229,7 +229,7 @@ const gjSede = fc(D.sedes.map(([n, x, y]) => ({ type: 'Feature', properties: { n
 const gjFora = fc((D.sedesFora || []).map(([n, x, y]) => ({ type: 'Feature', properties: { n, r: POLO_FORA.has(semAc(n)) ? 1 : 3 }, geometry: { type: 'Point', coordinates: [x, y] } })));
 const gjRegiao = fc([['OCEANO ATLÂNTICO', -35.55, -4.62, 'mar'], ['CEARÁ', -38.25, -5.05, 'uf'], ['PARAÍBA', -36.55, -7.02, 'uf'], ['RIO GRANDE DO NORTE', -36.62, -5.72, 'rn']]
   .map(([n, x, y, t]) => ({ type: 'Feature', properties: { n, t }, geometry: { type: 'Point', coordinates: [x, y] } })));
-const gjOae = fc(D.oaes.map((o, i) => ({ type: 'Feature', properties: { i, pro: !!o.origem, grupo: o.grupo, img: o.origem ? 'ponte-pro' : 'ponte-outra' }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })));
+const gjOae = fc(D.oaes.map((o, i) => ({ type: 'Feature', properties: { i, pro: o.grupo !== 'outra', grupo: o.grupo, img: o.grupo !== 'outra' ? 'ponte-pro' : 'ponte-outra' }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })));
 
 // ---------- Ícones (desenhados uma vez, em alta resolução) ----------
 const PONTE_SVG = (cor, sombra, px = 14) => `<svg viewBox="0 0 40 40" width="${px}" height="${px}" xmlns="http://www.w3.org/2000/svg">
@@ -513,12 +513,13 @@ const popKm = (br, k, lon, lat) => { const ct = ctDoKm(br, k), int = Number.isIn
   ['Contrato', ct ? esc(ct.id) : '–'], ['Empresa', ct ? esc(ct.emp) : '–'], ['Coordenadas', `<span class="mono">${lat.toFixed(5)}, ${lon.toFixed(5)}</span>`]],
   b1: btnMaps(lat, lon), b2: btnCoord(lat, lon) }); };
 const tituloOae = o => (o.nTrena ? o.nTrena + '. ' : '') + o.nome;
-const popOae = o => { const pro = !!o.origem, ct = o.ct && ctPorId[o.ct];
+const popOae = o => { const pro = o.grupo !== 'outra', ct = o.ct && ctPorId[o.ct];
   const dims = o.ext != null ? f2(o.ext) + ' m' + (o.larg != null ? ' × ' + f2(o.larg) + ' m' : '') : null;
   return card({ eb: esc(o.tipo || 'OAE') + (pro ? ' · PROARTE' : ''), titulo: tituloOae(o), cor: pro ? COR_PONTE.pro : COR_PONTE.outra, rows: [
   ['Rodovia', `BR-${o.br}/RN`], ['km (SNV ' + D.snv + ')', o.km != null ? f2(o.km) : '–'], ['km (documento)', o.kmDoc != null && o.kmDoc !== o.km ? f2(o.kmDoc) : null],
   ['Município', esc(o.mun)], [o.larg != null ? 'Extensão × largura' : 'Extensão', dims],
-  ['PROARTE', pro ? ({ trena: 'Trena – CT 14 00546/2025', matera: 'Matera – CT 14 00728/2023 · <span class="venc">vencido</span>' }[o.grupo] || 'Planilha Lote 2') : null],
+  ['PROARTE', { trena: 'Trena – CT 14 00546/2025', matera: 'Matera – CT 14 00728/2023 · <span class="venc">vencido</span>' }[o.grupo]],
+  ['Reabilitação', o.origem === 'PROARTE' ? 'Prevista na planilha de obras' : null],
   ['Contrato do segmento', ct ? `${esc(ct.id)} – ${esc(ct.emp.split(' ')[0])}` : '–'],
   ['Posição', o.semVgeo ? 'pelo km do documento' : null]],
   b1: btnMaps(o.lat, o.lon), b2: btnCoord(o.lat, o.lon) }); };
