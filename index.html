@@ -352,6 +352,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'km-pt', type: 'circle', source: 'km', minzoom: 10, filter: ['get', 'int'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['get', 'int'], 2.2, 3.5], 15, ['case', ['get', 'int'], 3.5, 4.5]], 'circle-color': ['case', ['get', 'int'], '#fff', '#ffd400'], 'circle-stroke-color': '#333', 'circle-stroke-width': 1 } });
   map.addLayer({ id: 'km-ptf', type: 'circle', source: 'km', minzoom: 11, filter: ['!', ['get', 'int']], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['get', 'int'], 2.2, 3.5], 15, ['case', ['get', 'int'], 3.5, 4.5]], 'circle-color': ['case', ['get', 'int'], '#fff', '#ffd400'], 'circle-stroke-color': '#333', 'circle-stroke-width': 1 } });
   map.addLayer({ id: 'km-lb', type: 'symbol', source: 'km', minzoom: 13, filter: ['!', ['get', 'int']], layout: { 'icon-image': ['get', 'img'], 'icon-anchor': 'left', 'icon-offset': [6, 0], 'icon-allow-overlap': true } });
+  map.addLayer({ id: 'km-txt', type: 'symbol', source: 'km', minzoom: 8.3, maxzoom: 10, filter: ['all', ['get', 'int'], ['==', ['%', ['get', 'k'], 5], 0]], layout: { 'text-field': ['to-string', ['get', 'k']], 'text-font': ['Open Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 8.3, 9.5, 10, 11], 'text-padding': 3, 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] }, paint: { 'text-color': '#0a5fa0', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.6, 'text-opacity': ['interpolate', ['linear'], ['zoom'], 8.3, 0, 8.6, 1] } });
   map.addLayer({ id: 'km-placa', type: 'symbol', source: 'km', minzoom: 10, filter: ['get', 'int'], layout: { 'icon-image': ['get', 'img'], 'icon-anchor': 'bottom', 'icon-allow-overlap': false, 'icon-padding': ['step', ['zoom'], 6, 12, 2, 13, 1], 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] } });
   // pontes
   const [ip, io] = await Promise.all([svgImg(PONTE_SVG(COR_PONTE.pro, escurece(COR_PONTE.pro), 30 * PR), 30 * PR), svgImg(PONTE_SVG(COR_PONTE.outra, escurece(COR_PONTE.outra), 30 * PR), 30 * PR)]);
@@ -463,7 +464,7 @@ for (const c of D.contratos) {
   (c.vencido ? $('lstVenc') : $('lstAtivos')).appendChild(el);
 }
 $('nAtivos').textContent = D.contratos.filter(c => !c.vencido).length; $('nVenc').textContent = D.contratos.filter(c => c.vencido).length;
-function atualizaKmVis() { if (!prontos) return; const v = $('tgKm').checked ? 'visible' : 'none'; for (const id of ['km-pt', 'km-ptf', 'km-lb', 'km-placa']) map.setLayoutProperty(id, 'visibility', v); }
+function atualizaKmVis() { if (!prontos) return; const v = $('tgKm').checked ? 'visible' : 'none'; for (const id of ['km-txt', 'km-pt', 'km-ptf', 'km-lb', 'km-placa']) map.setLayoutProperty(id, 'visibility', v); }
 function atualizaOaeVis() { if (!prontos) return; map.setLayoutProperty('oae', 'visibility', $('tgOae').checked ? 'visible' : 'none'); map.setFilter('oae', $('tgPro').checked ? ['get', 'pro'] : null); }
 $('tgKm').addEventListener('change', atualizaKmVis); $('tgOae').addEventListener('change', atualizaOaeVis); $('tgPro').addEventListener('change', atualizaOaeVis);
 $('tgClc').addEventListener('change', e => prontos && map.setLayoutProperty('clc', 'visibility', e.target.checked ? 'visible' : 'none'));
