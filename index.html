@@ -133,7 +133,8 @@
       <section><h2>Contratos ativos <b id="nAtivos"></b></h2><div id="lstAtivos"></div></section>
       <section><h2>Prazo vencido no SIGO <b id="nVenc"></b></h2><div id="lstVenc"></div></section>
       <section><h2>Legenda</h2>
-        <div class="leg"><span class="legPonte" data-tipo="pro"></span> OAE do PROARTE (Trena e Matera)</div>
+        <div class="leg"><span class="legPonte" data-tipo="pro"></span> OAE do PROARTE – Trena</div>
+        <div class="leg"><span class="legPonte" data-tipo="matera"></span> OAE do PROARTE – Matera</div>
         <div class="leg"><span class="legPonte" data-tipo="outra"></span> Demais OAEs (VGeo/DNITGeo)</div>
         <div class="leg"><span id="swClc"></span> RNs da CLC – traçado aproximado</div>
       </section>
@@ -171,7 +172,8 @@ const PROARTE = [{ chave: 'trena', id: '14 00546/2025', emp: 'Trena - Terraplena
   for (const o of D.oaes) { const km = o.km ?? o.kmDoc; o.grupo = o.origem === 'TRENA' ? 'trena' : mat && mat.segs.some(s => s.br === o.br && km >= s.ki && km <= s.kf) ? 'matera' : 'outra'; }
   for (const p of PROARTE) p.oaes = D.oaes.filter(o => o.grupo === p.chave); }
 if (paletaSel) { let k = 0; for (const c of D.contratos) if (!c.vencido) c.cor = paletaSel.c[k++] || c.cor; }
-const COR_PONTE = (() => { const p = URLP.get('cores'); if (p) { const [a, b] = p.split(','); return { pro: '#' + a, outra: '#' + b }; } return /*__CORES__*/{ pro: '#0f9d77', outra: '#6b7785' }; })();
+const COR_PONTE = (() => { const p = URLP.get('cores'); if (p) { const [a, b, c] = p.split(','); return { pro: '#' + a, outra: '#' + b, matera: '#' + (c || 'd9560b') }; } return /*__CORES__*/{ pro: '#0f9d77', outra: '#6b7785', matera: '#d9560b' }; })();
+const corGrupo = g => g === 'trena' ? COR_PONTE.pro : COR_PONTE[g];
 
 const $ = id => document.getElementById(id);
 $('snvv').textContent = D.snv;  
@@ -229,7 +231,7 @@ const gjSede = fc(D.sedes.map(([n, x, y]) => ({ type: 'Feature', properties: { n
 const gjFora = fc((D.sedesFora || []).map(([n, x, y]) => ({ type: 'Feature', properties: { n, r: POLO_FORA.has(semAc(n)) ? 1 : 3 }, geometry: { type: 'Point', coordinates: [x, y] } })));
 const gjRegiao = fc([['OCEANO ATLÂNTICO', -35.55, -4.62, 'mar'], ['CEARÁ', -38.25, -5.05, 'uf'], ['PARAÍBA', -36.55, -7.02, 'uf'], ['RIO GRANDE DO NORTE', -36.62, -5.72, 'rn']]
   .map(([n, x, y, t]) => ({ type: 'Feature', properties: { n, t }, geometry: { type: 'Point', coordinates: [x, y] } })));
-const gjOae = fc(D.oaes.map((o, i) => ({ type: 'Feature', properties: { i, pro: o.grupo !== 'outra', grupo: o.grupo, img: o.grupo !== 'outra' ? 'ponte-pro' : 'ponte-outra' }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })));
+const gjOae = fc(D.oaes.map((o, i) => ({ type: 'Feature', properties: { i, pro: o.grupo !== 'outra', grupo: o.grupo, img: 'ponte-' + o.grupo }, geometry: { type: 'Point', coordinates: [o.lon, o.lat] } })));
 
 // ---------- Ícones (desenhados uma vez, em alta resolução) ----------
 const PONTE_SVG = (cor, sombra, px = 14) => `<svg viewBox="0 0 40 40" width="${px}" height="${px}" xmlns="http://www.w3.org/2000/svg">
@@ -359,8 +361,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'km-txt', type: 'symbol', source: 'km', minzoom: 8.3, maxzoom: 10, filter: ['all', ['get', 'int'], ['==', ['%', ['get', 'k'], 5], 0]], layout: { 'text-field': ['to-string', ['get', 'k']], 'text-font': ['Open Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 8.3, 9.5, 10, 11], 'text-padding': 3, 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] }, paint: { 'text-color': '#0a5fa0', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.6, 'text-opacity': ['interpolate', ['linear'], ['zoom'], 8.3, 0, 8.6, 1] } });
   map.addLayer({ id: 'km-placa', type: 'symbol', source: 'km', minzoom: 10, filter: ['get', 'int'], layout: { 'icon-image': ['get', 'img'], 'icon-anchor': 'bottom', 'icon-allow-overlap': false, 'icon-padding': ['step', ['zoom'], 6, 12, 2, 13, 1], 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] } });
   // pontes
-  const [ip, io] = await Promise.all([svgImg(PONTE_SVG(COR_PONTE.pro, escurece(COR_PONTE.pro), 30 * PR), 30 * PR), svgImg(PONTE_SVG(COR_PONTE.outra, escurece(COR_PONTE.outra), 30 * PR), 30 * PR)]);
-  map.addImage('ponte-pro', ip, { pixelRatio: PR }); map.addImage('ponte-outra', io, { pixelRatio: PR });
+  await Promise.all(['trena', 'matera', 'outra'].map(async g => map.addImage('ponte-' + g, await svgImg(PONTE_SVG(corGrupo(g), escurece(corGrupo(g)), 30 * PR), 30 * PR), { pixelRatio: PR })));
   map.addLayer({ id: 'oae', type: 'symbol', source: 'oae', layout: { 'icon-image': ['get', 'img'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
     'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 14 / 30, 14, 1], 'symbol-sort-key': ['case', ['get', 'pro'], 1, 0] } });
   // nomes de cidades e escudos das BRs por cima das pontes (texto sempre legível)
@@ -473,7 +474,7 @@ const chaveOae = g => $(g === 'outra' ? 'tgOae' : 'tg_' + g);
 const ligaGrupo = g => { const cb = chaveOae(g); if (!cb.checked) { cb.checked = true; atualizaOaeVis(); } };
 for (const p of PROARTE) { const el = document.createElement('div'), porBr = {}; el.className = 'it' + (p.vencido ? ' venc' : '');
   for (const o of p.oaes) porBr[o.br] = (porBr[o.br] || 0) + 1;
-  el.innerHTML = `<span class="bar" style="background:${COR_PONTE.pro}"></span><span class="tx"><b>${esc(p.emp.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, ''))}</b><small>${p.id} · PROARTE · ${p.oaes.length} pontes</small>${Object.keys(porBr).sort().map(b => `<span class="ch">BR-${b} · ${porBr[b]} pontes</span>`).join('')}</span><input type="checkbox" class="tgl" id="tg_${p.chave}" checked style="--c:${COR_PONTE.pro}">`;
+  el.innerHTML = `<span class="bar" style="background:${corGrupo(p.chave)}"></span><span class="tx"><b>${esc(p.emp.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, ''))}</b><small>${p.id} · PROARTE · ${p.oaes.length} pontes</small>${Object.keys(porBr).sort().map(b => `<span class="ch">BR-${b} · ${porBr[b]} pontes</span>`).join('')}</span><input type="checkbox" class="tgl" id="tg_${p.chave}" checked style="--c:${corGrupo(p.chave)}">`;
   el.querySelector('input').addEventListener('click', e => { e.stopPropagation(); atualizaOaeVis(); });
   el.addEventListener('click', () => { ligaGrupo(p.chave); vaiPontes(p); fecharSideMobile(); });
   $(p.vencido ? 'lstVenc' : 'lstAtivos').appendChild(el); }
@@ -515,7 +516,7 @@ const popKm = (br, k, lon, lat) => { const ct = ctDoKm(br, k), int = Number.isIn
 const tituloOae = o => (o.nTrena ? o.nTrena + '. ' : '') + o.nome;
 const popOae = o => { const pro = o.grupo !== 'outra', ct = o.ct && ctPorId[o.ct];
   const dims = o.ext != null ? f2(o.ext) + ' m' + (o.larg != null ? ' × ' + f2(o.larg) + ' m' : '') : null;
-  return card({ eb: esc(o.tipo || 'OAE') + (pro ? ' · PROARTE' : ''), titulo: tituloOae(o), cor: pro ? COR_PONTE.pro : COR_PONTE.outra, rows: [
+  return card({ eb: esc(o.tipo || 'OAE') + (pro ? ' · PROARTE' : ''), titulo: tituloOae(o), cor: corGrupo(o.grupo), rows: [
   ['Rodovia', `BR-${o.br}/RN`], ['km (SNV ' + D.snv + ')', o.km != null ? f2(o.km) : '–'], ['km (documento)', o.kmDoc != null && o.kmDoc !== o.km ? f2(o.kmDoc) : null],
   ['Município', esc(o.mun)], [o.larg != null ? 'Extensão × largura' : 'Extensão', dims],
   ['PROARTE', { trena: 'Trena – CT 14 00546/2025', matera: 'Matera – CT 14 00728/2023 · <span class="venc">vencido</span>' }[o.grupo]],
