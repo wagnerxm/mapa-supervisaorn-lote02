@@ -123,14 +123,19 @@
   .pdfw { position:fixed; inset:0; z-index:60; background:rgba(12,16,22,.5); display:flex; align-items:center; justify-content:center; padding:14px; }
   .pdfw[hidden] { display:none; }
   .pdfw * { box-sizing:border-box; }
-  .pdfp { width:780px; max-width:100%; max-height:100%; display:flex; flex-direction:column; background:linear-gradient(180deg,#252a34,#161a21); border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.6); color:#e8ebf0; font-size:12.5px; overflow:hidden; }
+  .pdfp { width:1260px; max-width:100%; height:880px; max-height:100%; display:flex; flex-direction:column; background:linear-gradient(180deg,#252a34,#161a21); border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.6); color:#e8ebf0; font-size:12.5px; overflow:hidden; }
   .pdfp button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
   .pdfp h3 { margin:0; padding:15px 20px; font-size:15.5px; font-weight:600; border-bottom:1px solid rgba(255,255,255,.08); display:flex; justify-content:space-between; align-items:center; }
   .pdfp h3 button { color:#8a92a0; width:30px; height:30px; margin:-6px; }
-  .pdfc { display:grid; grid-template-columns:1fr 1fr; gap:22px; padding:16px 20px; overflow:auto; }
+  .pdfc { display:grid; grid-template-columns:400px minmax(0,1fr); gap:20px; padding:16px 20px; flex:1; min-height:0; }
+  .pdfc .op { overflow:auto; padding-right:6px; scrollbar-width:thin; scrollbar-color:#4a5260 transparent; } .pdfp h4.sp { margin-top:14px; }
+  .pv { display:flex; flex-direction:column; min-height:0; min-width:0; } .pvd { color:#6f7886; text-transform:none; letter-spacing:0; font-weight:400; }
+  .pvc { flex:1; min-height:0; position:relative; background:#0d1015; border:1px solid rgba(255,255,255,.07); border-radius:10px; overflow:auto; display:flex; padding:12px; }
+  .pvc canvas { margin:auto; flex:none; box-shadow:0 4px 18px rgba(0,0,0,.55); cursor:zoom-in; } .pvc.z canvas { margin:0; cursor:zoom-out; }
+  .pvm { position:absolute; inset:0; display:grid; place-items:center; color:#8a92a0; background:rgba(13,16,21,.55); pointer-events:none; } .pvm[hidden] { display:none; }
   .pdfp h4 { margin:0 0 8px; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:#8a92a0; font-weight:600; display:flex; justify-content:space-between; }
   .pdfp h4 button { color:#8fbcf2; text-transform:none; letter-spacing:0; font-size:11px; }
-  .pl { max-height:386px; overflow:auto; padding-right:6px; scrollbar-width:thin; scrollbar-color:#4a5260 transparent; }
+  .pl { max-height:300px; overflow:auto; padding-right:6px; scrollbar-width:thin; scrollbar-color:#4a5260 transparent; }
   .pl label { display:flex; gap:9px; align-items:center; padding:6px 9px; border-radius:8px; background:rgba(255,255,255,.045); margin-bottom:4px; cursor:pointer; }
   .pl label:hover { background:rgba(255,255,255,.085); }
   .pl input { appearance:none; -webkit-appearance:none; width:17px; height:17px; margin:0; border-radius:5px; border:1.5px solid #5d6573; flex:0 0 17px; display:grid; place-items:center; cursor:pointer; }
@@ -148,7 +153,7 @@
   .pf { display:flex; justify-content:flex-end; gap:9px; padding:13px 20px; border-top:1px solid rgba(255,255,255,.08); }
   .pdfp .pf button { padding:9px 18px; border-radius:9px; background:rgba(255,255,255,.08); } .pdfp .pf .ok { background:#e9ecf2; color:#161a21; font-weight:600; } .pdfp .pf .ok:disabled { opacity:.4; cursor:default; }
   .pdfp button:focus-visible, .pl input:focus-visible { outline:2px solid #8fbcf2; outline-offset:1px; }
-  @media (max-width: 760px) { .pdfw { padding:0; } .pdfp { height:100%; border-radius:0; } .pdfc { grid-template-columns:1fr; gap:16px; } .pl { max-height:250px; } .pdfp input[type=text] { font-size:16px; } }
+  @media (max-width: 900px) { .pdfw { padding:0; } .pdfp { height:100%; border-radius:0; } .pdfc { grid-template-columns:1fr; gap:14px; overflow:auto; } .pdfc .op { overflow:visible; } .pv { order:-1; min-height:auto; } .pdfc { grid-template-rows:auto auto; align-content:start; } .pvc { flex:none; height:62vw; max-height:420px; } .pl { max-height:250px; } .pdfp input[type=text] { font-size:16px; } }
 </style>
 </head>
 <body>
@@ -765,6 +770,47 @@ const PDFX = (() => {
   }
   return { Doc, larg };
 })();
+// ---------- desenha no canvas o mesmo conteúdo do PDF (pré-visualização fiel) ----------
+const PDF_CANVAS = (() => {
+  const W = { 150: '–', 151: '—', 149: '•', 146: '’', 147: '“', 148: '”', 133: '…' }, CAP = ['butt', 'round', 'square'], JUN = ['miter', 'round', 'bevel'];
+  const RX = /\[[^\]]*\]|<[0-9a-fA-F]*>|\/[^\s\/\[\]<>]+|[-+]?(?:\d+\.?\d*|\.\d+)|[A-Za-z*]+/g;
+  return (ctx, doc, k) => {
+    const op = []; let clip = false, fs = 1, fn = 'F1', tc = 0, tr = 0, tm = null;
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, doc.w, doc.h);
+    // a primeira linha do PDF converte mm em pontos com o eixo y para cima; aqui já se desenha em mm
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+    const n = () => +op.shift();
+    for (const t of doc.o.slice(1).join('\n').match(RX) || []) {
+      const c = t[0];
+      if (c === '[' || c === '<' || c === '/' || c === '-' || c === '+' || c === '.' || (c >= '0' && c <= '9')) { op.push(t); continue; }
+      const a = op.map(Number);
+      switch (t) {
+        case 'q': ctx.save(); break; case 'Q': ctx.restore(); break;
+        case 'cm': ctx.transform(a[0], a[1], a[2], a[3], a[4], a[5]); break;
+        case 'w': ctx.lineWidth = a[0]; break; case 'J': ctx.lineCap = CAP[a[0]]; break; case 'j': ctx.lineJoin = JUN[a[0]]; break;
+        case 'd': ctx.setLineDash(op[0].slice(1, -1).trim().split(/\s+/).filter(Boolean).map(Number)); break;
+        case 'rg': ctx.fillStyle = `rgb(${a[0] * 255},${a[1] * 255},${a[2] * 255})`; break;
+        case 'RG': ctx.strokeStyle = `rgb(${a[0] * 255},${a[1] * 255},${a[2] * 255})`; break;
+        case 'gs': ctx.globalAlpha = doc.gs[op[0].slice(1)] ?? 1; break;
+        case 'm': ctx.moveTo(a[0], a[1]); break; case 'l': ctx.lineTo(a[0], a[1]); break;
+        case 'c': ctx.bezierCurveTo(a[0], a[1], a[2], a[3], a[4], a[5]); break;
+        case 'h': ctx.closePath(); break; case 're': ctx.rect(a[0], a[1], a[2], a[3]); break;
+        case 'W': clip = true; break;
+        case 'n': if (clip) ctx.clip(); clip = false; ctx.beginPath(); break;
+        case 'f': ctx.fill(); ctx.beginPath(); break; case 'f*': ctx.fill('evenodd'); ctx.beginPath(); break;
+        case 'S': ctx.stroke(); ctx.beginPath(); break;
+        case 'B': ctx.fill(); ctx.stroke(); ctx.beginPath(); break; case 'B*': ctx.fill('evenodd'); ctx.stroke(); ctx.beginPath(); break;
+        case 'BT': tc = 0; break; case 'ET': break;
+        case 'Tf': fn = op[0].slice(1); fs = a[1]; break; case 'Tc': tc = a[0]; break; case 'Tr': tr = a[0]; break; case 'Tm': tm = a; break;
+        case 'Tj': { const hx = op[0].slice(1, -1); let s = ''; for (let i = 0; i < hx.length; i += 2) { const v = parseInt(hx.substr(i, 2), 16); s += W[v] || String.fromCharCode(v); }
+          ctx.save(); ctx.transform(tm[0], tm[1], tm[2], tm[3], tm[4], tm[5]); const e = fs / 100; ctx.scale(e, -e);
+          ctx.font = `${fn === 'F3' ? 'italic ' : ''}${fn === 'F2' ? '700' : '400'} 100px Arial, Helvetica, sans-serif`; if ('letterSpacing' in ctx) ctx.letterSpacing = tc / e + 'px';
+          if (tr === 1) { ctx.lineWidth /= e; ctx.strokeText(s, 0, 0); } else ctx.fillText(s, 0, 0); ctx.restore(); break; }
+      }
+      op.length = 0;
+    }
+  };
+})();
 const PDF_COR = { mar: '#c9dce8', viz: '#edf1f5', vizL: '#cdd6df', rn: '#ffffff', borda: '#34506b', mun: '#c2cdd8', grade: '#a9bccd', txt: '#26384b', fraco: '#7d8a99', marT: '#5a7d9c', cab: '#1b212b', moldura: '#34506b', logo: '#1b212b' };
 async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, quadro = 'rn', titulo = 'MAPA DE CONTRATOS', recorte }) {
   const T = PDF_COR, d = new PDFX.Doc(w, h), L = PDFX.larg, u = w / 1200, e = (base, min) => Math.max(min, base * Math.pow(u, .8)), M = 10 * Math.max(u, .45), CINZA = '#7d8590';
@@ -825,30 +871,29 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
     for (const a of an) for (const [x, y] of a) cel[Math.floor(y)][Math.floor(x)] = 1;
     for (const c of D.contratos) if (ids.includes(c.id)) for (const s of c.segs) for (const [x, y] of s.linha) { const i = Math.floor((x * cx * Kg - x0) / CE), j = Math.floor((-y * Kg - y0) / CE); if (cel[j] && i >= 0 && i < nx) cel[j][i] = 1; }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) S[j + 1][i + 1] = cel[j][i] + S[j][i + 1] + S[j + 1][i] - S[j][i];
-    const folga = e(7, 2), K0 = Math.min((w - 2 * M) * .965 / LK, (h - 2 * M) * .965 / AK);
+    const folga = e(7, 2), K0 = Math.min((w - 2 * M) * .94 / LK, (h - 2 * M) * .94 / AK);
     const noRN = (q, k, X, Y) => { const c = (v, o, t, n) => Math.max(0, Math.min(n, t((v - o) / k / CE))), i0 = c(q[0] - folga, X, Math.floor, nx), i1 = c(q[2] + folga, X, Math.ceil, nx), j0 = c(q[1] - folga, Y, Math.floor, ny), j1 = c(q[3] + folga, Y, Math.ceil, ny); return S[j1][i1] - S[j0][i1] - S[j1][i0] + S[j0][i0] > 0; };
     const bate = (a, c) => a[0] < c[2] + fo && a[2] > c[0] - fo && a[1] < c[3] + fo && a[3] > c[1] - fo, A = [M + fo, M + fo, w - M - fo, h - M - fo];
-    // posições encostadas na moldura
-    const borda = (W, H) => { const o = [], dx = A[2] - W - A[0], dy = A[3] - H - A[1]; if (dx < 0 || dy < 0) return o; for (let i = 0; i <= 24; i++) { o.push([A[0] + dx * i / 24, A[3] - H], [A[0] + dx * i / 24, A[1]], [A[0], A[1] + dy * i / 24], [A[2] - W, A[1] + dy * i / 24]); } return o; };
-    const logos = [{ W: lgw + vao + dgw, H: lgh, lado: true }, { W: lgw, H: lgh + vao * .7 + dgh, lado: false }], legs = []; for (const z of [1, .93, .86, .8]) for (const c of [1, 2, 3, 4]) legs.push(legenda(c, z));
-    let melhor = 0;
-    for (let f = 1; f >= .5; f -= .02) { const k = K0 * f; if (f <= melhor) break; const sx = w - 2 * M - LK * k, sy = h - 2 * M - AK * k, bb = barra(k);
-      for (const px of [.5, .9, .1, .7, .3]) for (const py of [.5, .1, .9, .3, .7]) { const ml = M + sx * px, mt = M + sy * py, X = ml - 10 * k, Y = mt - 10 * k, ok = q => !noRN(q, k, X, Y);
-        for (const l of legs) { const nota = f * Math.pow(l.z, .6); if (nota <= melhor) continue;
-          tenta: for (const [x, y] of borda(l.W, l.H)) { const ql = [x, y, x + l.W, y + l.H]; if (!ok(ql)) continue;
-            for (const g of logos) { const qg = [A[2] - g.W, A[3] - g.H, A[2], A[3]]; if (bate(qg, ql) || !ok(qg)) continue;
-              const qr = [[A[2] - rr * 2.6, A[1], A[2], A[1] + rr * 2.6], [A[0], A[1], A[0] + rr * 2.6, A[1] + rr * 2.6]].find(q => !bate(q, ql) && !bate(q, qg) && ok(q)); if (!qr) continue;
-              const pe = borda(bb.W, bb.H).map(([a, c]) => [a, c, a + bb.W, c + bb.H]).find(q => !bate(q, ql) && !bate(q, qg) && !bate(q, qr) && ok(q)); if (!pe) continue;
-              melhor = nota; esc = k; ox = ml - b[0] * cx * Kg * k; oy = mt + b[3] * Kg * k; lg = l; pl = [x, y]; lo = { g, q: qg }; ro = qr; es = pe; break tenta; } } } } }
+    const borda = (W, H) => { const o = [], dx = A[2] - W - A[0], dy = A[3] - H - A[1]; if (dx < 0 || dy < 0) return o; for (let i = 0; i <= 24; i++) { o.push([A[0] + dx * i / 24, A[1]], [A[0], A[1] + dy * i / 24], [A[0] + dx * i / 24, A[3] - H], [A[2] - W, A[1] + dy * i / 24]); } return o; };
+    const logos = [{ W: lgw + vao + dgw, H: lgh, lado: true }, { W: lgw, H: lgh + vao * .7 + dgh, lado: false }], legs = []; for (const z of [1, .93, .86, .8, .72, .64]) for (const c of [1, 2, 3, 4]) legs.push(legenda(c, z));
+    // o RN fica sempre no centro da folha; a rosa fica no canto superior direito e a escala no inferior direito; só o tamanho do mapa diminui até nada encostar no estado
+    achou: for (let f = 1; f >= .4; f -= .01) { const k = K0 * f, bb = barra(k), ml = (w - LK * k) / 2, mt = (h - AK * k) / 2, X = ml - 10 * k, Y = mt - 10 * k, ok = q => !noRN(q, k, X, Y);
+      const qr = [A[2] - rr * 2.6, A[1], A[2], A[1] + rr * 2.6], qe = [A[2] - bb.W, A[3] - bb.H, A[2], A[3]]; if (!ok(qr) || !ok(qe)) continue;
+      const qgs = logos.flatMap(g => [[A[0], A[3] - g.H], [qe[0] - fo * 2 - g.W, A[3] - g.H], [(w - g.W) / 2, A[3] - g.H], [A[0], A[1]]].map(([x, y]) => ({ g, q: [x, y, x + g.W, y + g.H] }))).filter(({ q }) => q[0] >= A[0] - .01 && !bate(q, qr) && !bate(q, qe) && ok(q));
+      if (!qgs.length) continue;
+      for (const l of legs) for (const [x, y] of borda(l.W, l.H)) { const ql = [x, y, x + l.W, y + l.H]; if (bate(ql, qr) || bate(ql, qe) || !ok(ql)) continue; const g = qgs.find(({ q }) => !bate(q, ql)); if (!g) continue;
+        esc = k; ox = ml - b[0] * cx * Kg * k; oy = mt + b[3] * Kg * k; lg = l; pl = [x, y]; lo = g; ro = qr; es = qe; break achou; } }
     if (!lg) throw new Error('A legenda não coube fora do mapa nesta folha');
   } else {
-    // mapa aproximado: a legenda, a escala, a rosa e os logos vão para uma faixa ao lado, fora do mapa
-    const hg = lgh + vao * .7 + dgh; let z = 1, l; const resto = hg + fe * 4.6 + bt + rr * 2.6 + fo * 4;
-    for (; z > .4; z -= .04) { l = legenda(1, z); if (l.H + resto <= h - 2 * M) break; }
-    lg = l; pl = [M, M]; FX = M + Math.max(l.W, lgw) + fo; const lf = FX - fo - M;
-    const aw = (w - M - FX) * .9, ah = (h - 2 * M) * .88; esc = Math.min(aw / LK, ah / AK); ox = (FX + w - M) / 2 - mx * esc; oy = h / 2 + my * esc;
-    lo = { g: { lado: false }, q: [M + (lf - lgw) / 2, h - M - hg, M + (lf + lgw) / 2, h - M] }; const bb = barra(esc); es = [M, lo.q[1] - fo * 1.6 - bb.H, M + bb.W, lo.q[1] - fo * 1.6];
-    const t0 = M + l.H, t1 = es[1]; ro = [M + lf / 2 - rr * 1.3, (t0 + t1) / 2 - rr * 1.3, M + lf / 2 + rr * 1.3, (t0 + t1) / 2 + rr * 1.3];
+    // mapa aproximado: legenda e logos numa faixa ao lado; rosa no canto superior direito e escala no inferior direito do mapa
+    const hg = lgh + vao * .7 + dgh; let z = 1, l;
+    for (; z > .4; z -= .04) { l = legenda(1, z); if (l.H + hg + fo * 3 <= h - 2 * M) break; }
+    lg = l; pl = [M, M]; FX = M + Math.max(l.W, lgw) + fo; const lf = FX - fo - M, A = [FX + fo, M + fo, w - M - fo, h - M - fo];
+    lo = { g: { lado: false }, q: [M + (lf - lgw) / 2, h - M - hg, M + (lf + lgw) / 2, h - M] };
+    const pts = []; cts.forEach(c => c.segs.forEach(sg => sg.linha.forEach(p => pts.push(p)))); oaes.forEach(o => pts.push([o.lon, o.lat]));
+    for (let f = .94; f > .3; f -= .01) { const k = Math.min((A[2] - A[0]) * f / LK, (A[3] - A[1]) * f / AK), bb = barra(k), X = (A[0] + A[2]) / 2 - mx * k, Y = (A[1] + A[3]) / 2 + my * k;
+      const qr = [A[2] - rr * 2.6, A[1], A[2], A[1] + rr * 2.6], qe = [A[2] - bb.W, A[3] - bb.H, A[2], A[3]], g = fo * 1.5, den = q => pts.some(([x, y]) => { const px = x * cx * Kg * k + X, py = Y - y * Kg * k; return px > q[0] - g && px < q[2] + g && py > q[1] - g && py < q[3] + g; });
+      esc = k; ox = X; oy = Y; ro = qr; es = qe; if (!den(qr) && !den(qe)) break; }
   }
   const P = ([x, y]) => [x * cx * Kg * esc + ox, oy - y * Kg * esc];
   // a cada 1 km em folha pequena o número ficaria ilegível: mantém os pontos e numera a cada 5
@@ -977,7 +1022,7 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
   const { g: gl, q: ql } = lo; d.svg(document.querySelector('.logoimg svg').outerHTML, ql[0], ql[1], lgw, T.logo);
   d.svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 781 199"><path fill="#22356b" fill-rule="evenodd" d="${DNIT_PATH}"/></svg>`, gl.lado ? ql[0] + lgw + vao : ql[0] + (lgw - dgw) / 2, gl.lado ? ql[1] + (lgh - dgh) / 2 : ql[1] + lgh + vao * .7, dgw);
   d.ret(FX, M, w - M - FX, h - 2 * M, { s: T.moldura, w: e(.9, .25) });
-  d.rec = recorte; return { bytes: await d.bytes(titulo), info: { escala: Math.round(1e6 / esc), kms: km.length, semKm, numeros: km.filter(m => !(m.k % passoNum)).length, passoNum, semNum, semCid, falta, z: lg.z, cols: lg.cols } };
+  d.rec = recorte; return { doc: d, bytes: await d.bytes(titulo), info: { escala: Math.round(1e6 / esc), kms: km.length, semKm, numeros: km.filter(m => !(m.k % passoNum)).length, passoNum, semNum, semCid, falta, z: lg.z, cols: lg.cols } };
 }
 // ---------- painel "Gerar PDF" ----------
 const pdfUI = (() => {
@@ -986,25 +1031,34 @@ const pdfUI = (() => {
   const curto = t => esc(t.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, '')), est = { passo: 5, folha: 4, quadro: 'rn' };
   const linha = (tipo, id, ic, t, s) => `<label><input type="checkbox" data-t="${tipo}" data-id="${id}">${ic}<span><b>${t}</b><small>${s}</small></span></label>`;
   const ponte = g => g === 'pass' ? PASS_SVG(0, 24) : PONTE_SVG(corGrupo(g), escurece(corGrupo(g)), 22);
-  el.innerHTML = `<div class="pdfp" role="dialog" aria-modal="true" aria-label="Gerar PDF do mapa"><h3>Gerar PDF do mapa<button type="button" class="px" title="Fechar">✕</button></h3><div class="pdfc"><div>
+  el.innerHTML = `<div class="pdfp" role="dialog" aria-modal="true" aria-label="Gerar PDF do mapa"><h3>Gerar PDF do mapa<button type="button" class="px" title="Fechar">✕</button></h3><div class="pdfc"><div class="op">
     <h4>Contratos <span><button type="button" data-m="1">marcar todos</button> · <button type="button" data-m="">limpar</button></span></h4><div class="pl">${
     D.contratos.map(c => linha('ct', c.id, `<u style="background:${c.vencido ? '#7d8590' : c.cor}"></u>`, curto(c.emp), c.id + ' · ' + c.segs.map(s => 'BR-' + s.br).join(', ') + (c.vencido ? ' · vencido' : ''))).join('')
     + PROARTE.map(p => linha('gp', p.chave, `<i>${ponte(p.chave)}</i>`, curto(p.emp), p.id + ' · ' + (p.desc || p.oaes.length + ' pontes') + (p.vencido ? ' · vencido' : ''))).join('')
-    + linha('ou', 'outra', `<i>${ponte('outra')}</i>`, 'Demais pontes', 'fora dos contratos do PROARTE')}</div></div><div>
-    <h4>Título</h4><input type="text" maxlength="60" value="MAPA DE CONTRATOS">
+    + linha('ou', 'outra', `<i>${ponte('outra')}</i>`, 'Demais pontes', 'fora dos contratos do PROARTE')}</div>
+    <h4 class="sp">Título</h4><input type="text" maxlength="60" value="MAPA DE CONTRATOS">
     <h4>Marcos de km a cada</h4><div class="sg" data-g="passo">${[1, 5, 10, 20, 50].map(v => `<button type="button" data-v="${v}">${v} km</button>`).join('')}</div>
     <h4>Tamanho da folha</h4><div class="sg t" data-g="folha">${FOLHAS.map((f, i) => `<button type="button" data-v="${i}">${f[0]}<small>${f[3]}</small></button>`).join('')}</div>
     <h4>Enquadramento</h4><div class="sg" data-g="quadro"><button type="button" data-v="rn">RN inteiro</button><button type="button" data-v="contratos">Só os contratos marcados</button></div>
-    <div class="av"></div></div></div><div class="pf"><button type="button" class="px">Cancelar</button><button type="button" class="ok">Gerar PDF</button></div></div>`;
+    <div class="av"></div></div><div class="pv"><h4>Pré-visualização <span class="pvd">clique na folha para ampliar</span></h4><div class="pvc"><canvas></canvas><div class="pvm">Calculando…</div></div></div></div><div class="pf"><button type="button" class="px">Cancelar</button><button type="button" class="ok">Gerar PDF</button></div></div>`;
   const av = el.querySelector('.av'), ok = el.querySelector('.ok'), tit = el.querySelector('input[type=text]'), cks = [...el.querySelectorAll('input[type=checkbox]')];
-  let vez = 0, pronto = null, rel = 0;
+  let vez = 0, pronto = null, rel = 0, zoom = 1, foco = null;
+  const pvc = el.querySelector('.pvc'), cv = pvc.querySelector('canvas'), pvm = pvc.querySelector('.pvm'), pvd = el.querySelector('.pvd');
+  // desenha a folha no tamanho da caixa (ou ampliada 3×), com o mesmo conteúdo que vai para o PDF
+  const previa = () => { if (!pronto) return; const doc = pronto.doc, bw = pvc.clientWidth - 24, bh = pvc.clientHeight - 24; if (bw < 50 || bh < 50) return;
+    const s = Math.min(bw / doc.w, bh / doc.h) * zoom, dpr = Math.min(window.devicePixelRatio || 1, 2), cw = doc.w * s, ch = doc.h * s, q = Math.min(dpr, Math.sqrt(36e6 / (cw * ch)));
+    cv.width = Math.round(cw * q); cv.height = Math.round(ch * q); cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; pvc.classList.toggle('z', zoom > 1);
+    PDF_CANVAS(cv.getContext('2d'), doc, s * q); pvm.hidden = true; pvd.textContent = zoom > 1 ? 'clique para ver a folha inteira' : 'clique na folha para ampliar';
+    if (foco) { pvc.scrollLeft = foco[0] * cw - pvc.clientWidth / 2 + 12; pvc.scrollTop = foco[1] * ch - pvc.clientHeight / 2 + 12; foco = null; } };
+  cv.addEventListener('click', ev => { const b = cv.getBoundingClientRect(); foco = zoom > 1 ? null : [(ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height]; zoom = zoom > 1 ? 1 : 3; previa(); });
+  new ResizeObserver(() => { if (!el.hidden) previa(); }).observe(pvc);
   const pinta = () => el.querySelectorAll('.sg').forEach(g => g.querySelectorAll('button').forEach(b => { const s = b.dataset.v === String(est[g.dataset.g]); b.classList.toggle('s', s); b.setAttribute('aria-pressed', s); }));
   const opcoes = () => { const f = FOLHAS[est.folha], m = t => cks.filter(c => c.checked && c.dataset.t === t).map(c => c.dataset.id); return { w: f[1], h: f[2], passo: est.passo, quadro: est.quadro, ids: m('ct'), grupos: m('gp'), outras: m('ou').length > 0, titulo: tit.value.trim() || 'MAPA DE CONTRATOS' }; };
   const aviso = (cls, t) => { av.className = 'av ' + cls; av.textContent = t; };
   // monta o PDF de verdade a cada mudança: o aviso mostra o que vai sair, e o botão só entrega
   const calcula = () => { clearTimeout(rel); pronto = null; ok.disabled = true; const n = ++vez, o = opcoes();
-    if (!o.ids.length && !o.grupos.length && !o.outras) return aviso('at', 'Marque pelo menos um contrato.');
-    aviso('', 'Calculando…'); rel = setTimeout(async () => { try { const r = await geraPdfMapa(o); if (n !== vez) return; const i = r.info, f = FOLHAS[est.folha][0]; pronto = { ...r, nome: `${o.titulo} - ${f.replace(/ × /, 'x')} - km ${o.passo}.pdf`.replace(/[\\/:*?"<>|]/g, '-') }; ok.disabled = false;
+    if (!o.ids.length && !o.grupos.length && !o.outras) { pvm.hidden = false; pvm.textContent = 'Nada marcado'; cv.width = 0; cv.style.width = '0'; return aviso('at', 'Marque pelo menos um contrato.'); }
+    aviso('', 'Calculando…'); pvm.hidden = false; pvm.textContent = 'Calculando…'; rel = setTimeout(async () => { try { const r = await geraPdfMapa(o); if (n !== vez) return; const i = r.info, f = FOLHAS[est.folha][0]; pronto = { ...r, nome: `${o.titulo} - ${f.replace(/ × /, 'x')} - km ${o.passo}.pdf`.replace(/[\\/:*?"<>|]/g, '-') }; ok.disabled = false; requestAnimationFrame(previa);
       const e = 'Escala 1:' + (Math.round(i.escala / 1000) * 1000).toLocaleString('pt-BR') + '. ';
       if (!i.kms) aviso('bo', e + 'Sem marcos de km: só pontes marcadas.');
       else if (i.passoNum !== o.passo) aviso('at', e + `Nesta folha não há espaço para numerar todo km: sai um ponto a cada 1 km e o número a cada ${i.passoNum}. Para numerar todos, use uma folha maior.`);
@@ -1012,7 +1066,7 @@ const pdfUI = (() => {
       else aviso('bo', e + `Todos os ${i.numeros} marcos de km cabem nesta folha.`);
     } catch (x) { console.error(x); if (n === vez) aviso('at', 'Não foi possível montar o PDF com estas opções. Tente outra folha.'); } }, 180); };
   const fecha = () => { el.hidden = true; vez++; clearTimeout(rel); pronto = null; };
-  const abre = () => { for (const c of cks) c.checked = c.dataset.t === 'ct' ? visiveis.has(c.dataset.id) : c.dataset.t === 'gp' ? $('tg_' + c.dataset.id).checked : false; el.hidden = false; pinta(); calcula(); };
+  const abre = () => { zoom = 1; for (const c of cks) c.checked = c.dataset.t === 'ct' ? visiveis.has(c.dataset.id) : c.dataset.t === 'gp' ? $('tg_' + c.dataset.id).checked : false; el.hidden = false; pinta(); calcula(); };
   el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (ev.target === el || (b && b.classList.contains('px'))) return fecha(); if (!b) return;
     if ('m' in b.dataset) { cks.forEach(c => c.checked = !!b.dataset.m); calcula(); }
     else if (b.dataset.v) { const g = b.parentNode.dataset.g; est[g] = g === 'quadro' ? b.dataset.v : +b.dataset.v; pinta(); calcula(); }
