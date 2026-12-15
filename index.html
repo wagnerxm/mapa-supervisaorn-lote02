@@ -62,10 +62,7 @@
   .cpn .ic { width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex:0 0 30px; background:rgba(0,0,0,.22); box-shadow:inset 0 1px 2px rgba(0,0,0,.4); }
   .cpn .tx b { font-size:12.5px; }
   .cpn .tx small { font-size:10.5px; }
-  .tc { margin:10px 10px 0 0; }
-  .tc .bt { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s, box-shadow .12s; }
-  .tc .bt:hover { transform:translateY(-1px); box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 20px rgba(10,12,16,.45); }
-  .tc .bt svg { display:block; }
+  .tc .bt { display:flex !important; align-items:center; justify-content:center; }
   .est { position:relative; margin:10px 10px 0 0; font-family:"Segoe UI",Roboto,Arial,sans-serif; }
   .est .gr { background:linear-gradient(180deg,#323946,#272c36); border:1px solid rgba(0,0,0,.45); box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 16px rgba(10,12,16,.35); }
   .est .bt { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s, box-shadow .12s; }
@@ -418,20 +415,20 @@ const ctlEstilo = { onAdd() {
   return el; }, onRemove() {} };
 map.addControl(ctlEstilo, 'top-right');
 // ---------- botão de tela cheia (abaixo do estilo) ----------
-const ICO_AMPLIA = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-const ICO_REDUZ = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+const ICO_AMPLIA = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const ICO_REDUZ = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 const ctlTela = { onAdd() {
-  const el = document.createElement('div'); el.className = 'maplibregl-ctrl tc';
+  const el = document.createElement('div'); el.className = 'maplibregl-ctrl maplibregl-ctrl-group tc';
   const doc = document.documentElement, pode = !!(doc.requestFullscreen || doc.webkitRequestFullscreen);
   if (!pode) { el.style.display = 'none'; return el; }
-  el.innerHTML = '<div class="bt gr" role="button" tabindex="0"></div>';
+  el.innerHTML = '<button type="button" class="bt"></button>';
   const bt = el.firstChild, emTela = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   const pinta = () => { bt.innerHTML = emTela() ? ICO_REDUZ : ICO_AMPLIA; bt.title = emTela() ? 'Sair da tela cheia' : 'Tela cheia'; };
   bt.onclick = () => { try { const p = emTela() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (doc.requestFullscreen || doc.webkitRequestFullscreen).call(doc); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
-  bt.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bt.onclick(); } };
+  
   document.addEventListener('fullscreenchange', pinta); document.addEventListener('webkitfullscreenchange', pinta); pinta();
   return el; }, onRemove() {} };
-map.addControl(ctlTela, 'top-right');
+map.addControl(ctlTela, 'top-left');
 // ---------- botão de camadas (canto inferior esquerdo) ----------
 const ctlCamadas = { onAdd() {
   const el = document.createElement('div'); el.className = 'maplibregl-ctrl cam';
