@@ -120,6 +120,35 @@
       #toggleSide { display:block; position:absolute; z-index:21; top:10px; left:10px; background:linear-gradient(180deg,#323946,#272c36); color:#fff; border:1px solid rgba(0,0,0,.45); box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 3px 8px rgba(0,0,0,.35); border-radius:10px; padding:7px 12px; font-size:14px; }
   }
   footer { font-size:11px; color:#7f8794; padding:14px 22px 18px; line-height:1.45; }
+  .pdfw { position:fixed; inset:0; z-index:60; background:rgba(12,16,22,.5); display:flex; align-items:center; justify-content:center; padding:14px; }
+  .pdfw[hidden] { display:none; }
+  .pdfw * { box-sizing:border-box; }
+  .pdfp { width:780px; max-width:100%; max-height:100%; display:flex; flex-direction:column; background:linear-gradient(180deg,#252a34,#161a21); border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.6); color:#e8ebf0; font-size:12.5px; overflow:hidden; }
+  .pdfp button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+  .pdfp h3 { margin:0; padding:15px 20px; font-size:15.5px; font-weight:600; border-bottom:1px solid rgba(255,255,255,.08); display:flex; justify-content:space-between; align-items:center; }
+  .pdfp h3 button { color:#8a92a0; width:30px; height:30px; margin:-6px; }
+  .pdfc { display:grid; grid-template-columns:1fr 1fr; gap:22px; padding:16px 20px; overflow:auto; }
+  .pdfp h4 { margin:0 0 8px; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:#8a92a0; font-weight:600; display:flex; justify-content:space-between; }
+  .pdfp h4 button { color:#8fbcf2; text-transform:none; letter-spacing:0; font-size:11px; }
+  .pl { max-height:386px; overflow:auto; padding-right:6px; scrollbar-width:thin; scrollbar-color:#4a5260 transparent; }
+  .pl label { display:flex; gap:9px; align-items:center; padding:6px 9px; border-radius:8px; background:rgba(255,255,255,.045); margin-bottom:4px; cursor:pointer; }
+  .pl label:hover { background:rgba(255,255,255,.085); }
+  .pl input { appearance:none; -webkit-appearance:none; width:17px; height:17px; margin:0; border-radius:5px; border:1.5px solid #5d6573; flex:0 0 17px; display:grid; place-items:center; cursor:pointer; }
+  .pl input:checked { background:#e9ecf2; border-color:#e9ecf2; }
+  .pl input:checked::after { content:''; width:4px; height:8px; margin-top:-2px; border:solid #161a21; border-width:0 2px 2px 0; transform:rotate(45deg); }
+  .pl input:not(:checked) ~ * { opacity:.5; }
+  .pl u { width:4px; height:26px; border-radius:3px; flex:0 0 4px; margin:0 10px; } .pl i { flex:0 0 24px; display:grid; place-items:center; } .pl i svg { display:block; }
+  .pl span { flex:1; min-width:0; } .pl b { display:block; font-weight:600; font-size:12px; } .pl small { color:#8a92a0; font-size:10.5px; }
+  .sg { display:flex; gap:5px; margin-bottom:15px; } .sg.t { display:grid; grid-template-columns:repeat(3,1fr); }
+  .pdfp .sg button { flex:1; text-align:center; padding:8px 4px; border-radius:8px; background:rgba(255,255,255,.06); color:#b9c0cb; }
+  .pdfp .sg button:hover { background:rgba(255,255,255,.12); } .pdfp .sg button.s { background:#e9ecf2; color:#161a21; font-weight:600; }
+  .sg small { display:block; font-size:10px; opacity:.65; font-weight:400; }
+  .pdfp input[type=text] { width:100%; background:#0f1217; border:1px solid rgba(255,255,255,.11); border-radius:8px; color:#e8ebf0; padding:8px 10px; font:inherit; margin-bottom:15px; }
+  .av { border:1px solid rgba(255,255,255,.1); border-radius:8px; padding:8px 10px; font-size:11.5px; line-height:1.45; min-height:52px; color:#b9c0cb; } .av.bo { background:#12271f; border-color:#1f6b50; color:#a9e3cd; } .av.at { background:#2e2412; border-color:#80601f; color:#f0d49a; }
+  .pf { display:flex; justify-content:flex-end; gap:9px; padding:13px 20px; border-top:1px solid rgba(255,255,255,.08); }
+  .pdfp .pf button { padding:9px 18px; border-radius:9px; background:rgba(255,255,255,.08); } .pdfp .pf .ok { background:#e9ecf2; color:#161a21; font-weight:600; } .pdfp .pf .ok:disabled { opacity:.4; cursor:default; }
+  .pdfp button:focus-visible, .pl input:focus-visible { outline:2px solid #8fbcf2; outline-offset:1px; }
+  @media (max-width: 760px) { .pdfw { padding:0; } .pdfp { height:100%; border-radius:0; } .pdfc { grid-template-columns:1fr; gap:16px; } .pl { max-height:250px; } .pdfp input[type=text] { font-size:16px; } }
 </style>
 </head>
 <body>
@@ -453,6 +482,11 @@ const ctlTela = { onAdd() {
   document.addEventListener('fullscreenchange', pinta); document.addEventListener('webkitfullscreenchange', pinta); pinta();
   return el; }, onRemove() {} };
 map.addControl(ctlTela, 'top-left');
+// ---------- botão de gerar PDF (abaixo da tela cheia) ----------
+map.addControl({ onAdd() {
+  const el = document.createElement('div'); el.className = 'maplibregl-ctrl maplibregl-ctrl-group tc';
+  el.innerHTML = '<button type="button" class="bt" id="btPdf" title="Gerar PDF do mapa"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6M7 18H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3M7 14h10v7H7z"/></svg></button>';
+  el.firstChild.onclick = () => pdfUI.abre(); return el; }, onRemove() {} }, 'top-left');
 // ---------- botão de camadas (canto inferior esquerdo) ----------
 const ctlCamadas = { onAdd() {
   const el = document.createElement('div'); el.className = 'maplibregl-ctrl cam';
@@ -631,6 +665,362 @@ let usuarioMexeu = !!URLP.get('ver');
 new ResizeObserver(() => { map.resize(); if (!usuarioMexeu && map.getContainer().clientWidth > 50) map.fitBounds(rnBounds, { padding: 12, duration: 0 }); }).observe($('map'));
 $('toggleSide').onclick = () => $('side').classList.toggle('open');
 function fecharSideMobile() { if (window.innerWidth <= 760) $('side').classList.remove('open'); }
+
+const DNIT_PATH = "M68 26.48L67 27.16L66.57 28L65.54 33L64.86 35L64.22 39L63.5 41L62.45 46L61.78 48L61.31 51L60.64 53L59.33 59L58.84 60L58.19 64L55.76 73L55.3 76L52.71 86L50.25 97L49.79 98L49.31 101L46.71 111L43.32 126L40.73 136L40.23 139L39.78 140L37.64 149L37.39 151L36.65 153L34.27 164L33.56 166L32.86 170L34 170.55L127 170.34L136 169.33L145 167.18L148 166.35L153 164.4L159 161.65L165 158.24L172 153.32L178 147.96L182.65 143L187.4 137L190.12 133L195.02 124L197.59 118L198.53 115L199.16 114L201.04 107L201.56 104L202.28 102L203.04 96L203.64 88L203.59 84L203.1 78L202.13 71L201.61 70L201.06 67L199.29 61L198.57 60L197.47 57L196 54.13L192.19 48L188.96 44L186 40.93L182 37.5L178 34.73L172 31.53L168 29.96L164 28.69L159 27.54L155 26.91L148 26.55ZM224 26.77L222.48 32L215.27 63L214.78 64L214.33 67L213.87 68L212.34 75L211.66 77L211.2 80L210.71 81L208.37 92L207.61 94L206.61 99L205.72 102L205.32 105L204.77 106L202.66 115L202.2 118L201.62 119L199.36 130L198.52 132L197.56 137L196.91 139L196.26 143L195.71 144L194.43 150L194 151L193.31 155L192.57 157L191.54 162L190.85 164L190.19 168L189.52 170L190 170.93L238 170.89L239 170.37L239.6 169L240.63 164L241.21 163L241.66 160L242.55 157L243.55 152L244.34 150L246.71 139L247.28 138L247.73 135L249.08 130L249.61 127L250.37 125L252.79 114L253.32 113L253.78 110L254.22 109L255.67 102L256.17 101L257 97.04L258 94.85L259 96.21L259.73 98L260.42 99L265.85 111L269.42 118L273.5 127L274.19 128L274.84 130L276.06 132L282.49 146L283.24 147L283.87 149L286.48 154L288.63 159L289.38 160L291.49 165L292.22 166L294 169.98L295 170.91L342 170.88L344 170.78L344.84 170L345.77 165L346.45 163L346.8 160L347.36 159L348.94 151L349.4 150L349.77 147L350.97 143L352.94 133L353.42 132L355.45 123L355.86 120L357.06 116L358.8 107L359.51 105L360.68 99L361.16 98L361.91 93L362.4 92L363.53 86L364.05 85L364.88 80L366.03 76L366.5 73L367.28 71L367.67 68L369.15 62L369.6 59L370.2 58L370.82 54L372.12 49L372.55 46L373.38 44L373.74 41L374.58 38L375.67 32L376.31 31L376.73 27L376 26.5L375 26.48L329 26.48L328 26.5L327.38 27L325.94 32L325.32 36L324.51 38L323.51 43L323.03 44L322.18 49L321.63 50L320.38 56L319.89 57L319.46 60L318.54 63L318.08 66L316.82 70L316.35 73L314.43 81L313.94 82L313.5 85L309 102.95L307.81 102L295.36 76L294.59 75L292.45 70L291.68 69L286.15 57L285.45 56L283.2 51L281 46.92L280.28 45L279.54 44L277.35 39L276.63 38L272.4 29L271 26.71L270 26.48L225 26.48ZM385 26.84L382.74 36L382.31 39L381.73 40L380.8 45L379.69 49L379.3 52L378.65 53L378.25 56L376.69 62L376.23 65L375.62 66L375.21 69L373.91 74L373.21 78L372.6 79L372.19 82L371 86.21L370.14 91L369.54 92L369.12 95L368 99.02L367.33 103L366.53 105L366.13 108L364.9 112L364.27 116L363.51 118L361.2 129L360.51 131L359.52 136L358.8 138L357 146.92L355.8 151L355.31 154L354.43 157L353.45 162L352.73 164L351.46 170L352 170.84L353 170.98L402 170.98L403 170.87L403.75 170L405.15 165L405.66 162L406.14 161L407 156L408.17 152L408.66 149L409.21 148L409.64 145L411.22 139L411.67 136L412.26 135L412.66 132L413.53 129L414.74 123L415.32 122L415.72 119L417.27 113L417.55 111L418.34 109L418.73 106L420.07 101L420.84 97L421.38 96L421.77 93L422.66 90L423.62 85L424.38 83L424.8 80L425.24 79L426.68 72L427.42 70L427.87 67L428.33 66L429.73 59L430.43 57L430.88 54L431.37 53L432.78 46L433.46 44L433.89 41L434.39 40L437.31 27L437 26.6L436 26.48L386 26.49ZM445 26.93L444.49 28L444.03 31L442.87 35L442.4 38L441.51 41L440.31 47L439.86 48L438.07 57L437.36 60L436.89 61L436.45 64L436.7 65L438 65.27L484 65.27L484.84 66L484.42 69L480.58 84L480.03 87L478.81 91L476.34 102L475.87 103L475.38 106L474.92 107L473.38 114L472.92 115L472.43 118L471.71 120L469.23 131L468.7 132L468.19 135L466.79 140L466.38 143L465.78 144L463.41 155L462.59 157L460.2 168L459.63 169L459.51 170L460 170.92L512 170.98L513 170.69L513.49 170L514.44 167L514.75 165L516.7 157L517.4 155L517.7 153L518.36 151L519.9 144L520.35 143L520.84 140L522.05 136L524 127.48L525.08 124L526.76 116L527.46 114L530 103L532.18 95L532.92 91L534.13 87L534.68 84L535.15 83L535.92 79L537.63 72L538.12 71L539.21 66L540 65.33L541 65.27L590 65.27L591 65.03L592.23 62L594.81 50L595.34 49L597.65 38L598.39 36L598.68 34L600.21 28L600.22 27L599 26.48L446 26.48ZM112.84 61L114 60.8L135 60.86L140 61.63L144 63.7L146.38 66L148.37 69L150.15 74L151.18 80L151.15 88L150.66 90L150.08 95L148.17 103L145.13 111L142.1 117L140.27 120L137.39 124L134.72 127L130.14 131L126 133.48L121 135.13L97 135.4L96 135.39L95.52 135L95.61 133L97.33 126L97.77 123L98.47 121L100.36 113L100.82 110L103.19 101L103.83 97L104.5 95L105.52 90L106.24 88L106.89 84L107.53 82L108.5 77L109.27 75L109.88 71L110.55 69L111.52 64ZM552 74.44L551.35 75L550.91 76L550.34 80L549.81 81L548.03 90L549 90.97L555 90.97L558 90.45L559 89.88L561.2 88L562.41 86L563.39 83L563.45 80L562.42 77L560 74.84L559 74.54ZM569 74.46L568.19 75L567.53 77L567.08 80L564.83 90L565 90.38L566 90.97L576 90.97L577 90.83L577.63 90L577 89.3L568 89.08L567.55 88L568.63 84L569 83.62L570 83.48L577 83.48L577.92 83L578.27 82L578 81.71L570 81.53L569.15 81L569.64 78L569.96 77L571 76.43L579 76.42L579.89 76L580.15 75L579 74.44ZM584 74.66L583.69 75L582.56 79L580.43 90L581 90.9L582 90.9L583.3 88L583.8 85L585 84.45L586 84.45L589 84.43L593 83.26L594.32 82L595.39 80L595.37 77L594 75.28L593 74.61L585 74.44ZM602 74.6L598.69 80L593.09 90L594 90.97L595 90.82L597.33 87L598 86.43L599 86.35L604 86.44L604.48 87L605 90.16L606 90.97L607 90.58L607.27 90L605.3 78L604.55 75L604 74.46ZM614 74.44L613.17 75L612.7 76L609.76 90L610 90.49L611 90.97L612 90.35L613.2 85L614 83.7L617 83.71L618 84.17L619 85.08L620.03 87L621.34 90L622 90.88L623 90.97L623.79 90L622.11 86L620.7 84L624 82.05L625 80.77L625.41 80L625.57 79L625.43 77L624.88 76L624 75.12L623 74.6ZM629 74.44L628.39 75L628 76.1L629 76.43L632 76.43L633.21 77L630.38 90L631 90.94L632 90.9L632.75 90L633.35 87L633.61 85L634.37 83L634.73 80L635.42 77L636 76.52L640 76.42L640.94 76L641.18 75L640 74.44ZM647 74.46L646.13 75L645.46 76L637.55 90L638 90.91L639 90.92L640.11 90L642 86.74L643 86.37L648 86.36L648.8 87L649.51 90L650 90.8L651 90.86L651.58 90L649.44 76L649 74.88L648 74.44ZM658 74.5L657.46 75L656.65 78L654.56 88L654.25 90L655 90.95L656 90.77L656.47 90L657.61 84L658.18 82L659 80.37L660.08 85L660.68 90L661 90.5L662 90.97L663 90.79L663.67 90L667.66 83L668.9 81L670 79.75L670 80.23L669.18 81L669.41 82L669.18 84L667.71 90L668 90.53L669 90.96L670.24 90L670.81 86L672.23 80L672.62 77L673.27 75L673 74.63L671 74.46L670 75.32L663 87.65L662.15 87L662 86.6L661.22 80L660.26 75L660 74.68L659 74.44ZM677 74.84L676.58 76L676.33 78L675.57 80L675.13 83L673.74 89L673.61 90L674 90.72L675 90.97L685 90.97L686 90.7L686.43 90L686 89.37L685 89.21L677 89.2L676.47 88L676.89 85L677.28 84L678 83.48L686 83.46L686.82 83L686.98 82L686 81.54L679 81.53L678 81.06L678.52 77L679 76.49L680 76.43L688 76.4L688.52 76L688.6 75L688 74.44L678 74.44ZM693 74.46L692.53 75L691.9 77L689.3 90L690 90.97L691 90.82L691.52 90L693.52 80L694 78.59L695.03 80L699.38 90L700 90.79L701 90.97L702 90.58L702.35 90L703.24 86L705.29 76L705.3 75L705 74.61L704 74.5L703.41 75L702.74 77L701.09 85L700 86.48L697.33 80L695 75.19L694 74.44ZM708 74.93L707.75 76L708 76.25L712 76.45L712.83 77L712.25 81L711.56 83L710.18 90L711 90.95L712 90.76L712.54 90L713.33 86L714.7 79L715.38 77L716 76.45L720 76.43L720.64 76L720.99 75L720 74.44L709 74.44ZM726 74.71L723.13 77L721.7 79L720.65 82L720.72 86L722 88.62L724 90.49L727 91.37L728 91.42L730 90.97L732 90.23L733 89.48L735.17 87L736.4 84L736.57 81L736.3 79L735.34 77L733 74.8L730 74.25ZM728.85 76L730 75.92L732.35 77L733.33 78L734.2 80L734.31 81L734.18 83L733.16 86L731.53 88L730 89.09L729 89.39L727 89.46L726 89.2L724.32 88L723.52 87L722.93 84L723.62 80L725 78.15L726.4 77L727 76.56ZM553.16 77L554 76.43L558 76.45L559 76.83L560 77.6L560.86 79L561.15 81L561.03 83L560.38 85L559.18 87L558 88.07L555 89.21L552 89.21L551 88.91L550.73 88L552.3 81L552.72 78ZM585.38 77L586 76.36L592 76.49L592.6 77L593.15 78L593.19 79L592 81.27L589 82.46L585 82.42L584.39 82ZM614.81 77L616 76.42L622 76.48L622.78 77L623.28 78L623.28 79L623 79.63L622 80.89L621 81.51L620 81.67L615 81.87L613.87 81ZM602.87 78L603.06 78L603.28 79L603.78 84L603 84.58L601 84.58L600 84.57L599.1 84L602 78.46ZM646.74 78L647 77.64L647.66 79L648.33 84L648 84.36L646 84.58L644 84.49L643.59 84L643.89 83ZM545 100.76L544.4 104L543.61 106L543.21 109L541.79 115L541.68 116L542 116.77L543 117.14L544.35 115L544.88 111L546 106.13L546.45 105L547 104.63L551.85 116L553 117.09L554 117.03L554.81 116L557.88 101L557 100.33L556 100.52L555.63 101L553 113.32L547.46 101L547 100.42L546 100.31ZM566 100.69L557.28 116L557.65 117L559 116.99L561.47 113L562 112.52L563 112.37L568 112.44L568.6 113L569.17 116L569.83 117L571 116.99L571.47 116L569.3 103L568.75 101L568 100.32L567 100.31ZM580 100.83L578 102.25L577 103.32L575.94 105L574.85 108L574.82 112L575.55 114L577.11 116L580 117.37L582 117.41L583 117.31L585 116.46L587 114.82L588.36 113L588.61 112L588 111.44L587 111.52L585.12 114L584 114.71L583 115.33L581 115.43L580 115.29L578.24 114L577.61 113L577.24 111L577.36 108L577.86 106L580 103.28L581 102.61L582 102.42L584 102.3L586 102.71L588 105.41L589 105.45L589.58 105L589.53 104L589.16 103L588 101.64L585 100.13L582 100.14ZM595 100.37L594.33 101L594.01 102L592.86 107L592.26 111L591.74 112L591.09 116L591.72 117L592.35 117L593 116.63L593.34 116L594.66 109L595.41 107L596.31 102L596.39 101L596 100.49ZM604 100.67L602 101.59L600.52 103L598.69 106L598.23 110L598.61 113L600 115.18L602 116.65L604 117.37L606 117.4L607.48 117L609.64 116L610.9 115L612 113.83L613.1 112L613.5 111L613.79 109L613.6 105L613.36 104L612 102L610 100.71L608 100.12L607 100.1L605 100.23ZM619 100.46L618.58 101L615.58 115L615.45 116L615.88 117L617 117.15L617.64 116L618.23 114L618.62 111L619.23 109L620 104.5L621 105.28L625.57 116L626 116.66L627 117.14L628 116.94L628.57 116L630.66 105L631.41 103L631.57 101L631 100.39L630 100.45L629.47 101L628.91 103L628.35 107L627.61 109L627 112.58L626 112.21L625.34 110L621.23 101L620 100.31ZM640 100.51L637.41 105L636.61 106L631.05 116L631 117L632 117.15L633 116.73L635.24 113L636 112.43L641 112.37L642 112.58L642.39 113L643 116.32L644 117.13L645 116.52L645.21 116L643.78 108L643.32 104L642.53 101L642 100.4ZM651 100.73L649.82 105L649.38 108L647.58 116L647.94 117L657 117.15L658 116.92L658.56 116L658 115.39L651 115.28L650.54 115L650.52 113L652.47 104L652.85 101L652 100.31ZM670 100.75L669.54 102L669.29 104L667.85 110L667.3 114L666.62 116L666.96 117L672 117.15L676 116.59L677.34 116L679.7 114L680.46 113L681.42 111L682.2 107L681.1 103L680 101.73L678 100.73L676 100.34L671 100.31ZM687 100.76L686.49 102L685.36 108L684.67 110L683.54 116L683.94 117L695 117.14L696 116.65L696.35 116L696 115.54L695 115.29L687 115.28L686.5 115L686.32 114L687 110.91L687.18 110L688 109.37L696 109.3L696.53 109L696.99 108L696 107.37L689 107.37L688 107.09L687.84 106L688.25 105L688.57 103L689 102.53L698 102.4L698.48 102L698.7 101L698 100.32L688 100.31ZM603.75 103L605 102.47L606 102.36L609 102.52L610 103.12L611.37 105L611.67 107L611.41 110L610 112.84L608.97 114L608 114.6L607 115.23L606 115.42L604 115.35L602 114.26L600.57 112L600.4 109L600.71 107L601.7 105ZM671.73 103L672 102.69L673 102.42L677 102.56L678 102.92L679.04 104L679.52 105L679.72 107L679.46 110L678 112.64L676.65 114L676 114.42L672 115.26L670 115.27L669.61 115L669.41 114L669.54 113L670.22 111L670.81 107ZM566.7 104L567 103.66L567.26 104L568.04 109L567.8 110L567 110.39L566 110.39L564 110.37L563.55 110L563.66 109L564.7 107L565.82 105ZM640.99 104L641.87 109L641.63 110L641 110.37L639 110.39L638 110.38L637.38 110L637.49 109L640 104.4ZM539 126.68L538.7 127L537.57 131L537.16 134L536.14 138L535.45 142L536 142.87L537 142.89L538.3 140L538.84 136L540.54 128L540.55 127L540 126.46ZM545 126.83L544.41 130L543.6 132L543.2 135L541.79 141L541.67 142L542 142.59L543 142.96L544.33 141L544.87 137L546 132.1L546.44 131L547 130.65L551.87 142L553 142.92L554 142.87L554.8 142L557.81 127L557 126.46L556 126.61L555.66 127L553 139.33L547.43 127L547 126.53L546 126.44ZM562 126.6L561.59 127L559.76 135L559.38 138L558.54 141L558.37 142L559 142.86L560 142.86L560.73 142L562 135.99L563 135.48L570 135.46L570.77 135L571 134L570 133.56L563 133.44L562.59 133L562.72 132L563.46 129L564 128.36L571 128.31L572.02 128L572.41 127L572 126.48ZM576 126.8L574.84 131L574.43 134L572.61 142L573 142.83L574 142.92L574.83 142L575.74 138L576.43 136L577 135.54L580 135.64L581 136.17L582 137.2L583.48 140L584.16 142L585 142.85L586 142.93L586.7 142L586.45 141L585 138.09L583.65 136L584 135.55L586.83 134L587.75 133L588.22 132L588.39 130L588.29 129L587.83 128L586 126.58L585 126.47L577 126.44ZM597 126.93L588.32 142L589 142.95L590 142.81L590.81 142L593 138.48L594 138.31L599 138.37L599.75 139L600.29 142L601 142.85L602 142.82L602.47 142L601.84 139L601.45 135L600.84 133L600 127.33L599.87 127L599 126.46L598 126.45ZM609 126.44L608.2 127L607.8 128L607.37 131L605 142.23L606 142.97L617 142.96L617.71 142L617 141.26L608 141.12L607.62 140L608.6 136L609 135.49L610 135.39L617 135.39L618 135.13L618.38 134L618 133.65L610 133.51L609.25 133L609.99 129L611 128.33L619 128.3L619.57 128L620.02 127L619 126.44ZM625 126.84L623.81 128L623.28 129L622.95 130L622.96 131L623.3 132L623.86 133L625 134.03L627 135.13L629 135.84L630.67 137L631.48 138L631.49 139L630.91 140L630 140.83L629 141.32L626 141.33L625 141.07L624 140.27L623.29 139L623.07 138L622 137.5L621.04 138L621.31 140L622 141.4L623 142.29L624 142.68L627 143.27L629.47 143L631 142.55L633 140.92L633.6 139L633.49 137L633.04 136L631.91 135L626.06 132L625.42 131L625.39 130L626 128.76L628 127.95L629 127.92L631 128.43L632 129.27L633 130.86L634 131.13L634.77 130L634.56 129L633.98 128L632 126.58L630 126.18L628 126.13ZM639 126.44L638.05 127L638.12 128L639 128.31L642 128.31L642.96 129L640.85 139L640.42 142L641 142.95L642 142.74L642.52 142L643.36 139L643.62 137L645.31 129L646 128.38L650 128.29L650.65 128L651.04 127L650 126.45ZM654 126.49L653.58 127L652.75 130L650.4 142L651 142.96L652 142.84L652.58 142L653.65 137L654.19 136L655 135.52L658 135.71L659 136.41L660.28 138L661.15 140L662 142.37L663 142.94L664 142.79L664.46 142L663.19 139L661.4 136L662 135.37L664 134.39L665.41 133L666.19 131L666.2 130L665.48 128L664 126.69L663 126.49ZM671 126.52L670.53 127L669.6 130L668.04 138L668.05 139L668.84 141L670 142.25L673 143.23L675 143.26L678 142.3L679.42 141L680.12 140L681.28 137L683 128.59L683.26 127L683 126.68L682 126.47L681.23 127L679.93 132L679.32 136L678.2 139L677.48 140L676 141.17L673 141.37L671 140.2L670.49 139L670.87 135L672.4 128L672.41 127L672 126.47ZM686 126.84L686 128.1L690 128.31L690.8 129L688.28 142L689 142.94L690 142.64L690.44 142L691.54 137L693.26 129L694 128.36L698 128.3L698.55 128L699.03 127L698 126.44L687 126.44ZM702 126.47L701.52 127L700.84 129L699.47 136L699.28 139L699.86 141L701 142.17L704 143.21L706 143.25L709 142.33L710 141.52L711.23 140L712.41 137L712.85 134L714.03 129L714.29 127L714 126.63L713 126.45L712.4 127L711.86 128L710.2 136L709.32 139L708.52 140L707 141.16L704 141.35L702 140.13L701.52 139L701.59 137L703.52 128L703.51 127L703 126.52ZM719 126.45L718.46 127L717.6 129L715.16 142L716 142.97L717 142.55L717.33 142L717.59 140L718.35 138L718.75 136L719 135.73L720 135.52L723 135.83L724.31 137L725.79 140L726.51 142L727 142.72L728 142.96L729.17 142L727.38 138L726.07 136L729 134.22L730.13 133L730.67 131L730.59 129L730.26 128L729 126.88L728 126.52ZM740 126.49L738.53 128L730.58 142L731 142.85L732 142.92L733 142.28L735 138.85L736 138.33L741 138.31L742.08 139L742.6 142L743 142.66L744 142.93L744.79 142L742.3 127L742 126.67L741 126.44ZM577.63 129L578 128.53L579 128.23L585 128.42L586.35 130L586.34 131L585 132.77L584 133.44L582 133.71L578 133.73L577 133.24L576.85 133ZM655.44 129L656 128.35L657 128.22L661 128.24L663 128.59L663.81 130L663.74 131L663.39 132L662.39 133L662 133.3L660 133.68L655 133.59L654.5 133ZM720.1 129L721 128.25L722 128.22L727 128.36L728 128.93L728.53 130L728.49 131L728.1 132L727.05 133L726 133.54L725 133.65L720 133.72L719.2 133ZM597.52 130L598 129.15L598.36 130L599.26 136L599 136.32L597 136.57L595 136.53L594.3 136L594.59 135L595.38 134ZM739.77 130L740 129.68L740.39 130L741 131.54L741.49 136L741 136.45L739 136.57L737 136.43L736.61 136ZM638 151.99L635.34 153L634 154.35L633.53 155L633.38 156L633.54 158L634.3 159L636 160.42L641.16 163L641.79 164L641.82 165L641.33 166L639 167.33L637 167.37L636 167.18L634.26 166L633.54 165L633.38 164L633 163.59L632 163.54L631.53 164L631.46 165L632 166.85L633.1 168L636 169.29L639 169.36L642 168.17L643 167.35L644.14 165L644.19 164L643 161.57L642 160.73L641 160.37L640 159.64L637 158.37L635.73 157L635.66 156L636.21 155L637 154.44L639 154.01L642 154.8L643.35 157L644 157.39L645.12 157L645.25 156L644.37 154L643 152.85L640 151.94ZM671 151.94L668 152.81L665.24 155L663.44 158L662.81 161L662.86 163L663.39 165L663.78 166L664.61 167L666 168.22L668 169.14L670 169.42L671 169.35L674 168.19L676.56 166L678.2 163L678.53 161L678.39 157L677.53 155L676.72 154L675 152.72L673 152.04ZM734 151.93L731 152.76L730 153.49L729.48 154L729.05 155L728.76 157L729.57 159L731 160.25L736 162.56L736.5 163L737.16 164L737.18 165L736.64 166L735 167.13L732 167.34L731 167L729.47 166L728.84 164L728 163.49L727 163.66L726.66 164L726.86 166L728 167.67L729 168.38L732 169.39L734 169.4L737 168.38L738 167.59L739.27 166L739.53 164L739.36 163L737.68 161L731.84 158L731.03 157L730.92 156L731.5 155L732 154.57L734 154.06L736 154.31L737 154.57L737.56 155L738.27 156L738.57 157L739 157.32L740 157.36L740.48 157L740.57 156L740.32 155L739 153.37L737 152.3ZM532 152.62L531.69 153L531.03 157L528.53 168L529 168.75L530 168.9L535 168.9L538 168.46L540 167.53L542.36 165L543.33 163L544.08 160L544.23 159L543.02 155L542 153.77L540 152.64L537 152.25L533 152.25ZM549 152.59L548.34 154L547.69 157L547.37 160L546.8 161L545.46 168L546 168.8L547 168.9L557 168.9L558 168.38L558.26 168L558 167.48L557 166.99L549 166.99L548.21 166L549.1 162L550 161.37L558 161.33L558.41 161L558.77 160L558 159.37L550 159.26L549.75 159L549.67 158L550.43 156L550.55 155L551 154.49L552 154.39L560 154.29L560.66 153L560 152.29L559 152.25L550 152.25ZM570 152.29L569.47 153L569.4 154L570 154.38L573 154.39L574 154.56L574.42 155L571.63 168L572 168.62L573 168.88L574 168.15L574.71 164L576.17 158L576.64 155L577 154.6L578 154.39L582 154.19L582.45 153L582 152.3ZM585 152.84L583.75 158L583.13 162L582.63 163L582.23 166L581.68 168L582 168.62L583 168.85L583.95 168L584.81 164L585.58 162L586 161.67L589 161.76L590 162.12L591 163.01L592.52 166L593.28 168L594 168.76L595 168.89L595.78 168L594.1 164L592.64 162L593 161.49L595.87 160L596.77 159L597.25 158L597.39 157L597.3 155L596.92 154L596 153.14L595 152.62L593 152.27L586 152.26ZM606 152.9L597.34 168L598 168.85L599 168.79L599.86 168L602 164.44L603 164.25L608 164.28L608.81 165L609.34 168L610 168.79L611 168.87L611.53 168L609.06 153L608 152.26L607 152.28ZM618 152.29L617.34 153L616.99 154L616.12 159L614.07 168L615 168.89L616 168.59L616.44 168L618.65 157L619 156.39L622.28 163L622.93 165L624.34 168L625 168.83L626 168.9L627 168.45L627.28 168L627.73 165L628.21 164L628.79 160L630.28 153L630 152.53L629 152.28L627.83 154L626 162.75L625.57 164L625 164.5L620.43 154L619.8 153L619 152.31ZM650 152.42L649.58 153L648.8 156L646.45 168L647 168.85L648 168.73L648.59 168L649.68 163L650 162.56L652 162.28L656 162.16L658 161.66L659 161.16L660.25 160L661.31 158L661.48 157L661.32 155L660 153.19L659 152.6L657 152.26ZM684 152.29L683.33 153L683 154.04L682.35 158L681.63 160L680.09 168L681 168.9L682 168.78L682.49 168L683.45 163L684 161.95L685 161.66L688 161.85L689 162.56L690.01 164L690.78 166L692 168.56L693 168.9L694 168.53L694.24 168L692.45 164L691.08 162L692 161.17L694 160.31L695.22 159L695.85 157L695.87 156L695.32 154L694 152.82L692 152.34ZM699 152.28L698.46 153L698.45 154L699 154.38L702 154.39L703 154.56L703.42 155L700.64 168L701 168.61L702 168.87L703 168.11L703.74 164L705.67 155L706 154.62L707 154.39L711 154.19L711.44 153L711 152.32L710 152.25ZM714 152.79L712.9 157L712.32 161L711.63 163L710.85 167L710.67 168L711 168.65L712 168.9L722 168.9L723 168.64L723.44 168L723 167.13L722.12 167L714 166.91L713.44 166L714.38 162L715 161.37L723 161.34L723.65 161L724.33 160L724 159.54L716 159.37L715.2 159L715.74 155L717 154.39L725 154.36L725.58 154L725.92 153L725 152.26L715 152.26ZM533.64 155L534 154.53L535 154.39L539 154.53L540 154.87L541.04 156L541.67 158L541.41 162L540 164.52L539 165.59L538 166.38L534 166.99L532 166.97L531.38 166ZM586.73 155L588 154.37L594 154.47L595 155.18L595.43 156L595.4 157L594 158.85L593 159.37L591 159.58L587 159.62L586 159.15ZM651.39 155L652 154.43L653 154.35L658 154.52L658.59 155L659.11 156L659.11 157L658 159.19L656 160.33L651 160.42L650.54 160L650.54 159ZM668.41 155L670 154.34L672 154.06L674 154.58L675 155.36L676.2 157L676.5 159L676.22 162L674.56 165L673 166.44L672 166.93L671 167.34L669 167.31L667 166.43L665.79 165L665.1 163L665.07 161L665.86 158L667 156.28ZM685.25 155L686 154.38L692 154.4L693 154.8L693.58 156L693.54 157L693.22 158L692.21 159L690 159.55L685 159.56L684.31 159L684.81 156ZM606.64 156L607 155.5L607.3 156L608.16 162L607 162.4L606 162.4L604 162.32L603.56 162L603.67 161Z";
+// ---------- Gerador de PDF vetorial (sem bibliotecas): folha em mm, y para baixo ----------
+const PDFX = (() => {
+  const C1252 = { '–': 150, '—': 151, '•': 149, '’': 146, '“': 147, '”': 148, '…': 133 };
+  const cod = s => [...s].map(c => { const k = C1252[c] || c.charCodeAt(0); return k < 256 ? k : 63; });
+  const cv = document.createElement('canvas').getContext('2d'), mem = {};
+  const larg = (s, t, b) => { const k = (b ? 'b' : 'r') + s; if (!(k in mem)) { cv.font = (b ? '700 ' : '400 ') + '1000px Arial, Helvetica'; mem[k] = cv.measureText(s).width / 1000; } return mem[k] * t; };
+  const n = v => { const r = +v.toFixed(3); return Object.is(r, -0) ? 0 : r; };
+  const rgb = h => { if (h.length === 4) h = '#' + [...h.slice(1)].map(c => c + c).join(''); return [1, 3, 5].map(i => n(parseInt(h.substr(i, 2), 16) / 255)).join(' '); };
+  const K = 72 / 25.4;
+  class Doc {
+    constructor(w, h) { this.w = w; this.h = h; this.o = [`${+K.toFixed(6)} 0 0 ${-K.toFixed(6)} 0 ${n(h * K)} cm 1 j 1 J`]; this.gs = {}; }
+    p(s) { this.o.push(s); return this; }
+    save() { return this.p('q'); }
+    rest() { return this.p('Q'); }
+    cm(m) { return this.p(m.map(v => +v.toFixed(6)).join(' ') + ' cm'); }
+    alfa(a) { const k = 'A' + Math.round(a * 100); this.gs[k] = a; return this.p('/' + k + ' gs'); }
+    cam(pts, fecha) { let s = ''; pts.forEach((p, i) => s += `${n(p[0])} ${n(p[1])} ${i ? 'l' : 'm'} `); return s + (fecha ? 'h ' : ''); }
+    est(e) { return `${e.f ? rgb(e.f) + ' rg ' : ''}${e.s ? rgb(e.s) + ' RG ' + n(e.w) + ' w ' : ''}`; }
+    pol(aneis, e = {}, fecha = true) {
+      const c = aneis.map(a => this.cam(a, fecha)).join('');
+      return this.p(`q ${this.est(e)}${e.dash ? `[${e.dash.map(n).join(' ')}] 0 d ` : ''}${e.cap != null ? e.cap + ' J ' : ''}${c}${e.f && e.s ? 'B*' : e.f ? 'f*' : 'S'} Q`);
+    }
+    lin(pts, s, w, dash, cap) { return this.pol([pts], { s, w, dash, cap }, false); }
+    circ(x, y, r, e) { return this.p(`q ${this.est(e)}${this.cCirc(x, y, r)}${e.f && e.s ? 'B' : e.f ? 'f' : 'S'} Q`); }
+    ret(x, y, w, h, e, r) { return this.p(`q ${this.est(e)}${this.cRet(x, y, w, h, r)}${e.f && e.s ? 'B' : e.f ? 'f' : 'S'} Q`); }
+    cCirc(x, y, r) {
+      const k = r * .5523, q = [[x + r, y + k, x + k, y + r, x, y + r], [x - k, y + r, x - r, y + k, x - r, y], [x - r, y - k, x - k, y - r, x, y - r], [x + k, y - r, x + r, y - k, x + r, y]];
+      return `${n(x + r)} ${n(y)} m ` + q.map(v => v.map(n).join(' ') + ' c ').join('') + 'h ';
+    }
+    cRet(x, y, w, h, r) {
+      r = Math.min(r || 0, w / 2, h / 2); if (!r) return `${n(x)} ${n(y)} ${n(w)} ${n(h)} re `;
+      const k = r * .4477, X = x + w, Y = y + h, m = v => v.map(n).join(' ');
+      return `${m([x + r, y])} m ${m([X - r, y])} l ${m([X - k, y, X, y + k, X, y + r])} c ${m([X, Y - r])} l ${m([X, Y - k, X - k, Y, X - r, Y])} c ${m([x + r, Y])} l ${m([x + k, Y, x, Y - k, x, Y - r])} c ${m([x, y + r])} l ${m([x, y + k, x + k, y, x + r, y])} c h `;
+    }
+    txt(s, x, y, t, { b, i, c = '#222222', a = 'e', rot = 0, halo, hw, esp = 0 } = {}) {
+      s = String(s); const L = larg(s, t, b) + esp * (s.length - 1), k = a === 'c' ? L / 2 : a === 'd' ? L : 0, co = Math.cos(rot), se = Math.sin(rot);
+      const hex = cod(s).map(v => v.toString(16).padStart(2, '0')).join('');
+      const cab = `BT /${i ? 'F3' : b ? 'F2' : 'F1'} ${n(t)} Tf ${esp ? n(esp) + ' Tc ' : ''}${n(co)} ${n(se)} ${n(se)} ${n(-co)} ${n(x - k * co)} ${n(y - k * se)} Tm `;
+      return this.p(`q ${halo ? `${rgb(halo)} RG ${n(hw || t * .22)} w 1 Tr ${cab}<${hex}> Tj ET 0 Tr ` : ''}${rgb(c)} rg ${cab}<${hex}> Tj ET Q`);
+    }
+    // desenha um SVG simples (g, path, rect, circle, polygon, text)
+    svg(fonte, x, y, w, cor) {
+      const d = new DOMParser().parseFromString(fonte, 'image/svg+xml').documentElement, vb = d.getAttribute('viewBox').split(/[\s,]+/).map(Number), e = w / vb[2];
+      this.save().cm([e, 0, 0, e, x - vb[0] * e, y - vb[1] * e]);
+      for (const c of d.children) this.no(c, { fill: '#000000', stroke: 'none', 'stroke-width': 1 }, cor);
+      return this.rest();
+    }
+    no(el, h, cor) {
+      const at = { ...h }; for (const k of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'fill-rule']) if (el.hasAttribute(k)) at[k] = el.getAttribute(k);
+      const g = k => +el.getAttribute(k) || 0; this.save(); const op = el.getAttribute('opacity'); if (op) this.alfa(+op);
+      for (const m of (el.getAttribute('transform') || '').matchAll(/(\w+)\(([^)]*)\)/g)) { const v = m[2].split(/[\s,]+/).map(Number);
+        if (m[1] === 'translate') this.cm([1, 0, 0, 1, v[0], v[1] || 0]); else if (m[1] === 'scale') this.cm([v[0], 0, 0, v[1] ?? v[0], 0, 0]); }
+      const f = at.fill !== 'none' ? (cor || at.fill) : null, s = at.stroke !== 'none' ? (cor || at.stroke) : null;
+      const pinta = c => { const J = { round: 1, square: 2 }[at['stroke-linecap']] || 0, j = { round: 1, bevel: 2 }[at['stroke-linejoin']] || 0;
+        this.p(`${f ? rgb(f) + ' rg ' : ''}${s ? rgb(s) + ' RG ' + n(+at['stroke-width']) + ` w ${J} J ${j} j ` : ''}${c}${f && s ? 'B' : f ? 'f' : 'S'}${f && at['fill-rule'] === 'evenodd' ? '*' : ''}`); };
+      const T = el.tagName;
+      if (T === 'g') for (const c of el.children) this.no(c, at, cor);
+      else if (T === 'circle') pinta(this.cCirc(g('cx'), g('cy'), g('r')));
+      else if (T === 'rect') pinta(this.cRet(g('x'), g('y'), g('width'), g('height'), g('rx')));
+      else if (T === 'polygon') { const v = el.getAttribute('points').split(/[\s,]+/).map(Number), q = []; for (let i = 0; i < v.length; i += 2) q.push([v[i], v[i + 1]]); pinta(this.cam(q, true)); }
+      else if (T === 'path') pinta(this.d(el.getAttribute('d')));
+      else if (T === 'text') this.txt(el.textContent, g('x'), g('y'), g('font-size'), { b: +el.getAttribute('font-weight') >= 600, c: f, a: el.getAttribute('text-anchor') === 'middle' ? 'c' : 'e' });
+      this.rest();
+    }
+    d(s) {
+      const t = s.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g), v = () => +t[i++]; let i = 0, c = '', x = 0, y = 0, x0 = 0, y0 = 0, o = '';
+      while (i < t.length) {
+        if (/[a-zA-Z]/.test(t[i])) c = t[i++];
+        const r = c === c.toLowerCase(), X = r ? x : 0, Y = r ? y : 0, C = c.toUpperCase();
+        if (C === 'M') { x = X + v(); y = Y + v(); x0 = x; y0 = y; o += `${n(x)} ${n(y)} m `; c = r ? 'l' : 'L'; }
+        else if (C === 'L') { x = X + v(); y = Y + v(); o += `${n(x)} ${n(y)} l `; }
+        else if (C === 'H') { x = X + v(); o += `${n(x)} ${n(y)} l `; }
+        else if (C === 'V') { y = Y + v(); o += `${n(x)} ${n(y)} l `; }
+        else if (C === 'Q') { const a = X + v(), b = Y + v(), e = X + v(), f = Y + v(); o += [x + 2 / 3 * (a - x), y + 2 / 3 * (b - y), e + 2 / 3 * (a - e), f + 2 / 3 * (b - f), e, f].map(n).join(' ') + ' c '; x = e; y = f; }
+        else if (C === 'C') { const q = [v(), v(), v(), v(), v(), v()].map((a, j) => a + (j % 2 ? Y : X)); o += q.map(n).join(' ') + ' c '; x = q[4]; y = q[5]; }
+        else if (C === 'Z') { o += 'h '; x = x0; y = y0; }
+        else throw new Error('comando de path: ' + c);
+      }
+      return o;
+    }
+    async bytes(titulo) {
+      const enc = s => Uint8Array.from(s, c => c.charCodeAt(0) & 255);
+      const bruto = enc(this.o.join('\n')), comp = typeof CompressionStream !== 'undefined', z = comp ? new Uint8Array(await new Response(new Blob([bruto]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()) : bruto;
+      const fonte = f => `<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`;
+      const t16 = [0xFE, 0xFF, ...[...titulo].flatMap(c => [c.charCodeAt(0) >> 8, c.charCodeAt(0) & 255])].map(v => v.toString(16).padStart(2, '0')).join('');
+      const gs = Object.entries(this.gs).map(([k, a]) => `/${k} << /ca ${a} /CA ${a} >>`).join(' ');
+      const ob = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        `<< /Type /Page /Parent 2 0 R /MediaBox [${(this.rec ? [this.rec[0], this.h - this.rec[1] - this.rec[3], this.rec[0] + this.rec[2], this.h - this.rec[1]] : [0, 0, this.w, this.h]).map(v => n(v * K)).join(' ')}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> /ExtGState << ${gs} >> >> >>`,
+        null, fonte('Helvetica'), fonte('Helvetica-Bold'), fonte('Helvetica-Oblique'), `<< /Title <${t16}> >>`];
+      const pt = [enc('%PDF-1.5\n%\xE2\xE3\xCF\xD3\n')], of = []; let pos = pt[0].length; const poe = u => { pt.push(u); pos += u.length; };
+      ob.forEach((o, i) => { of.push(pos); if (i === 3) { poe(enc(`4 0 obj\n<< /Length ${z.length}${comp ? ' /Filter /FlateDecode' : ''} >>\nstream\n`)); poe(z); poe(enc('\nendstream\nendobj\n')); } else poe(enc(`${i + 1} 0 obj\n${o}\nendobj\n`)); });
+      const xr = pos;
+      poe(enc(`xref\n0 ${ob.length + 1}\n0000000000 65535 f \n${of.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${ob.length + 1} /Root 1 0 R /Info 8 0 R >>\nstartxref\n${xr}\n%%EOF`));
+      return new Uint8Array(await new Blob(pt).arrayBuffer());
+    }
+  }
+  return { Doc, larg };
+})();
+const PDF_COR = { mar: '#c9dce8', viz: '#edf1f5', vizL: '#cdd6df', rn: '#ffffff', borda: '#34506b', mun: '#c2cdd8', grade: '#a9bccd', txt: '#26384b', fraco: '#7d8a99', marT: '#5a7d9c', cab: '#1b212b', moldura: '#34506b', logo: '#1b212b' };
+async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, quadro = 'rn', titulo = 'MAPA DE CONTRATOS', recorte }) {
+  const T = PDF_COR, d = new PDFX.Doc(w, h), L = PDFX.larg, u = w / 1200, e = (base, min) => Math.max(min, base * Math.pow(u, .8)), M = 10 * Math.max(u, .45), CINZA = '#7d8590';
+  const cts = D.contratos.filter(c => ids.includes(c.id)), gps = PROARTE.filter(p => grupos.includes(p.chave));
+  const oaes = D.oaes.filter(o => grupos.includes(o.grupo) || (o.g2 !== 'outra' && grupos.includes(o.g2)) || (outras && o.grupo === 'outra'));
+  const corO = o => grupos.includes(o.grupo) || o.grupo === 'outra' ? o.grupo : o.g2, corC = c => c.vencido ? CINZA : c.cor;
+
+  const lr = e(2, .6), icone = (g, n) => g === 'pass' ? PASS_SVG(n, 40) : PONTE_SVG(corGrupo(g), escurece(corGrupo(g)), 40);
+
+  // ---- legenda: monta em 1 a 4 colunas e na escala z; devolve o tamanho e a função que desenha
+  const legenda = (cols, z) => {
+    const f1 = e(5.9, 2.05) * z, ft2 = e(4.7, 1.75) * z, lc = Math.min(e(196, 64), w * .3) * z, pad = e(5, 1.8) * z, col = e(15, 5.2) * z, li = lc - pad * 2 - col, hc = e(30, 10) * z, hs = f1 * 2.1;
+    const corta = (s, t, n) => { if (L(s, t, n) <= li) return s; while (L(s + '…', t, n) > li) s = s.slice(0, -1); return s.trim() + '…'; };
+    const quebra = k => { const o = []; let a = ''; for (const x of k) { const n = a ? a + '   ' + x : x; if (L(n, ft2) > li && a) { o.push(a); a = x; } else a = n; } return o.concat(a); };
+    const itens = [...cts.map(c => ({ cor: corC(c), venc: c.vencido, t: c.emp, s: `${c.id} · ${c.prog}${c.vencido ? ' · vencido' : ''}`, k: c.segs.map(s => `BR-${s.br} · km ${f2(s.ki, 1)} a ${f2(s.kf, 1)}`) })),
+      ...gps.map(p => ({ ic: p.chave, t: p.emp, s: `${p.id} · ${p.desc || 'PROARTE · ' + p.oaes.length + ' pontes'}${p.vencido ? ' · vencido' : ''}`,
+        k: p.chave === 'reab' ? p.oaes.map(o => `BR-${o.br} · km ${f2(o.kmDoc)}`) : [...new Set(p.oaes.map(o => o.br))].sort().map(br => `BR-${br} · ${p.oaes.filter(o => o.br === br).length} ${p.un || 'pontes'}`) }))];
+    if (outras) itens.push({ ic: 'outra', t: 'Demais pontes', s: 'Fora dos contratos do PROARTE', k: [] });
+    itens.forEach(i => { i.kk = i.k.length ? quebra(i.k) : []; i.h = f1 * 1.15 + ft2 * 1.25 * (1 + i.kk.length) + e(3.4, 1.1) * z; });
+    const simb = [['km', passoNum === passo ? `Marco de km (a cada ${passo} km)` : `Marco de km (ponto a cada ${passo}, nº a cada ${passoNum})`], ['rn', 'Limite estadual'], ['mun', 'Limite municipal'], ['sede', 'Sede municipal']];
+    // divide os contratos em colunas de altura parecida, sem mudar a ordem
+    cols = Math.min(cols, itens.length); let alvo = Math.max(...itens.map(i => i.h), itens.reduce((a, i) => a + i.h, 0) / cols), gr;
+    for (;; alvo *= 1.02) { gr = [[]]; let a = 0; for (const i of itens) { if (a + i.h > alvo + .01) { gr.push([]); a = 0; } gr.at(-1).push(i); a += i.h; } if (gr.length <= cols) break; }
+    const ha = Math.max(...gr.map(g => g.reduce((a, i) => a + i.h, 0))), sc = Math.min(cols, 4), ls = Math.ceil(simb.length / sc), W = lc * cols, H = hc + hs * 2 + ha + ls * ft2 * 1.6 + pad;
+    const desenha = (px, py) => {
+      const rp = e(4, 1.2) * z; d.save().alfa(.16).ret(px + e(1.3, .4), py + e(1.6, .5), W, H, { f: '#000000' }, rp).rest();
+      d.ret(px, py, W, H, { f: '#ffffff' }, rp); d.save().p(d.cRet(px, py, W, H, rp) + 'W n').ret(px, py, W, hc, { f: T.cab }).rest(); d.ret(px, py, W, H, { s: T.moldura, w: e(.35, .1) }, rp);
+      const fm = e(10.5, 3.5) * z, sb = 'Consórcio Supervisão RN Lote 2 · CT 14 00397/2026', lt = W - pad * 2;
+      d.txt(titulo, px + pad, py + hc * .48, Math.min(fm, fm * lt / L(titulo, fm, true)), { b: true, c: '#ffffff' }); d.txt(sb, px + pad, py + hc * .78, Math.min(ft2 * 1.05, ft2 * lt / L(sb, ft2)), { c: '#cfd8e3' });
+      const sec = (s, y) => d.txt(s, px + pad, y + hs * .68, ft2, { b: true, c: T.fraco, esp: ft2 * .12 });
+      sec('CONTRATOS', py + hc);
+      gr.forEach((g, n) => { let y = py + hc + hs; const x = px + lc * n + pad, xi = x + col;
+        for (const i of g) {
+          if (i.ic) d.svg(icone(i.ic, 0), x, y + f1 * .1, e(11, 3.7) * z); else { const x1 = x + lr / 2, x2 = x + e(10.5, 3.6) * z, yl = y + f1 * .95; d.lin([[x1, yl], [x2, yl]], i.cor, lr * 1.3, i.venc ? [(x2 - x1) * .38, (x2 - x1) * .24] : null, i.venc ? 0 : 1); }
+          d.txt(corta(i.t, f1, true), xi, y + f1 * .95, f1, { b: true, c: '#1d242e' }); let yy = y + f1 * 1.15 + ft2; d.txt(corta(i.s, ft2), xi, yy, ft2, { c: '#5b6572' });
+          for (const k of i.kk) { yy += ft2 * 1.25; d.txt(k, xi, yy, ft2, { c: '#1d242e' }); }
+          y += i.h;
+        } });
+      const y0 = py + hc + hs + ha; sec('CONVENÇÕES', y0);
+      simb.forEach(([k, s], n) => { const x = px + lc * Math.floor(n / ls) + pad, y = y0 + hs + (n % ls) * ft2 * 1.6, c5 = e(5, 1.8) * z, X = x + c5, Y = y + ft2 * .7, q = e(1.3, .4) * z;
+        if (k === 'km') d.circ(X, Y, e(1.2, .35) * z, { f: '#111111' }); else if (k === 'sede') d.ret(X - q, Y - q, 2 * q, 2 * q, { f: T.txt }); else d.lin([[X - c5, Y], [X + c5, Y]], k === 'rn' ? T.borda : T.mun, k === 'rn' ? e(1.1, .3) : e(.6, .18));
+        d.txt(s, x + col, y + ft2, Math.min(ft2, ft2 * li / L(s, ft2)), { c: '#1d242e' }); });
+    };
+    return { W, H, z, cols, desenha };
+  };
+
+  // ---- enquadramento: nada (legenda, logos, escala, rosa) pode cair em cima do RN
+  const cx = Math.cos(-5.9 * RAD), Kg = 111.32, inteiro = quadro === 'rn', fo = e(5, 2);
+  const lgw = e(178, 52), lgh = lgw * 180 / 817, dgw = e(170, 50), dgh = dgw * 199 / 781, rr = e(34, 9), vao = e(14, 4), fe = e(4.6, 1.7), bt = e(3.2, 1);
+  const fonteTx = `Rodovias: SNV ${D.snv}/DNIT · Limites: IBGE · Pontes: VGeo/DNIT`, barra = k => { const kb = [1, 2, 4, 10, 20, 40, 60, 80, 100].filter(v => v * k <= e(190, 56)).pop() || 1, bl = kb * k; return { kb, bl, W: Math.max(bl + fe * 1.8, L(fonteTx, fe * .8)) + fe * .6, H: fe * 4.6 + bt }; };
+  let b = [...bx], FX = M, esc, ox, oy, lg, pl, lo, ro, es, passoNum = passo;
+  if (!inteiro) { b = [180, 90, -180, -90]; const poe = ([x, y]) => { b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; }; cts.forEach(c => c.segs.forEach(s => s.linha.forEach(poe))); oaes.forEach(o => poe([o.lon, o.lat])); }
+  const LK = Math.max((b[2] - b[0]) * cx * Kg, 12), AK = Math.max((b[3] - b[1]) * Kg, 12), mx = (b[0] + b[2]) / 2 * cx * Kg, my = (b[1] + b[3]) / 2 * Kg;
+  if (inteiro) {
+    // malha do RN em células de 2 km com soma acumulada: responde na hora se um retângulo pega o estado
+    const CE = 2, x0 = bx[0] * cx * Kg - 10, y0 = -bx[3] * Kg - 10, nx = Math.ceil((LK + 20) / CE), ny = Math.ceil((AK + 20) / CE), S = Array.from({ length: ny + 1 }, () => new Int32Array(nx + 1)), an = D.rn.flatMap(p => p.map(a => a.map(([x, y]) => [(x * cx * Kg - x0) / CE, (-y * Kg - y0) / CE]))), cel = Array.from({ length: ny }, () => new Uint8Array(nx));
+    for (let j = 0; j < ny; j++) { const Y = j + .5, xs = []; for (const a of an) for (let i = 0, k = a.length - 1; i < a.length; k = i++) if ((a[i][1] > Y) !== (a[k][1] > Y)) xs.push(a[i][0] + (Y - a[i][1]) / (a[k][1] - a[i][1]) * (a[k][0] - a[i][0])); xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.max(0, Math.floor(xs[i])); x <= Math.min(nx - 1, xs[i + 1]); x++) cel[j][x] = 1; }
+    for (const a of an) for (const [x, y] of a) cel[Math.floor(y)][Math.floor(x)] = 1;
+    for (const c of D.contratos) if (ids.includes(c.id)) for (const s of c.segs) for (const [x, y] of s.linha) { const i = Math.floor((x * cx * Kg - x0) / CE), j = Math.floor((-y * Kg - y0) / CE); if (cel[j] && i >= 0 && i < nx) cel[j][i] = 1; }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) S[j + 1][i + 1] = cel[j][i] + S[j][i + 1] + S[j + 1][i] - S[j][i];
+    const folga = e(7, 2), K0 = Math.min((w - 2 * M) * .965 / LK, (h - 2 * M) * .965 / AK);
+    const noRN = (q, k, X, Y) => { const c = (v, o, t, n) => Math.max(0, Math.min(n, t((v - o) / k / CE))), i0 = c(q[0] - folga, X, Math.floor, nx), i1 = c(q[2] + folga, X, Math.ceil, nx), j0 = c(q[1] - folga, Y, Math.floor, ny), j1 = c(q[3] + folga, Y, Math.ceil, ny); return S[j1][i1] - S[j0][i1] - S[j1][i0] + S[j0][i0] > 0; };
+    const bate = (a, c) => a[0] < c[2] + fo && a[2] > c[0] - fo && a[1] < c[3] + fo && a[3] > c[1] - fo, A = [M + fo, M + fo, w - M - fo, h - M - fo];
+    // posições encostadas na moldura
+    const borda = (W, H) => { const o = [], dx = A[2] - W - A[0], dy = A[3] - H - A[1]; if (dx < 0 || dy < 0) return o; for (let i = 0; i <= 24; i++) { o.push([A[0] + dx * i / 24, A[3] - H], [A[0] + dx * i / 24, A[1]], [A[0], A[1] + dy * i / 24], [A[2] - W, A[1] + dy * i / 24]); } return o; };
+    const logos = [{ W: lgw + vao + dgw, H: lgh, lado: true }, { W: lgw, H: lgh + vao * .7 + dgh, lado: false }], legs = []; for (const z of [1, .93, .86, .8]) for (const c of [1, 2, 3, 4]) legs.push(legenda(c, z));
+    let melhor = 0;
+    for (let f = 1; f >= .5; f -= .02) { const k = K0 * f; if (f <= melhor) break; const sx = w - 2 * M - LK * k, sy = h - 2 * M - AK * k, bb = barra(k);
+      for (const px of [.5, .9, .1, .7, .3]) for (const py of [.5, .1, .9, .3, .7]) { const ml = M + sx * px, mt = M + sy * py, X = ml - 10 * k, Y = mt - 10 * k, ok = q => !noRN(q, k, X, Y);
+        for (const l of legs) { const nota = f * Math.pow(l.z, .6); if (nota <= melhor) continue;
+          tenta: for (const [x, y] of borda(l.W, l.H)) { const ql = [x, y, x + l.W, y + l.H]; if (!ok(ql)) continue;
+            for (const g of logos) { const qg = [A[2] - g.W, A[3] - g.H, A[2], A[3]]; if (bate(qg, ql) || !ok(qg)) continue;
+              const qr = [[A[2] - rr * 2.6, A[1], A[2], A[1] + rr * 2.6], [A[0], A[1], A[0] + rr * 2.6, A[1] + rr * 2.6]].find(q => !bate(q, ql) && !bate(q, qg) && ok(q)); if (!qr) continue;
+              const pe = borda(bb.W, bb.H).map(([a, c]) => [a, c, a + bb.W, c + bb.H]).find(q => !bate(q, ql) && !bate(q, qg) && !bate(q, qr) && ok(q)); if (!pe) continue;
+              melhor = nota; esc = k; ox = ml - b[0] * cx * Kg * k; oy = mt + b[3] * Kg * k; lg = l; pl = [x, y]; lo = { g, q: qg }; ro = qr; es = pe; break tenta; } } } } }
+    if (!lg) throw new Error('A legenda não coube fora do mapa nesta folha');
+  } else {
+    // mapa aproximado: a legenda, a escala, a rosa e os logos vão para uma faixa ao lado, fora do mapa
+    const hg = lgh + vao * .7 + dgh; let z = 1, l; const resto = hg + fe * 4.6 + bt + rr * 2.6 + fo * 4;
+    for (; z > .4; z -= .04) { l = legenda(1, z); if (l.H + resto <= h - 2 * M) break; }
+    lg = l; pl = [M, M]; FX = M + Math.max(l.W, lgw) + fo; const lf = FX - fo - M;
+    const aw = (w - M - FX) * .9, ah = (h - 2 * M) * .88; esc = Math.min(aw / LK, ah / AK); ox = (FX + w - M) / 2 - mx * esc; oy = h / 2 + my * esc;
+    lo = { g: { lado: false }, q: [M + (lf - lgw) / 2, h - M - hg, M + (lf + lgw) / 2, h - M] }; const bb = barra(esc); es = [M, lo.q[1] - fo * 1.6 - bb.H, M + bb.W, lo.q[1] - fo * 1.6];
+    const t0 = M + l.H, t1 = es[1]; ro = [M + lf / 2 - rr * 1.3, (t0 + t1) / 2 - rr * 1.3, M + lf / 2 + rr * 1.3, (t0 + t1) / 2 + rr * 1.3];
+  }
+  const P = ([x, y]) => [x * cx * Kg * esc + ox, oy - y * Kg * esc];
+  // a cada 1 km em folha pequena o número ficaria ilegível: mantém os pontos e numera a cada 5
+  if (passo === 1 && esc * .86 < 1.1) { passoNum = 5; lg = legenda(lg.cols, lg.z); }
+
+  // ---- base
+  d.ret(0, 0, w, h, { f: '#ffffff' }); d.save().p(d.cRet(FX, M, w - M - FX, h - 2 * M) + 'W n');
+  d.ret(FX, 0, w, h, { f: T.mar });
+  for (const v of D.vizinhos) d.pol(v.p.flatMap(p => p.map(r => r.map(P))), { f: T.viz, s: T.vizL, w: e(.5, .15) });
+  const rn = D.rn.flatMap(p => p.map(r => r.map(P))); d.pol(rn, { f: T.rn });
+  for (const m of D.municipios) for (const r of m.p.flat()) d.lin(r.map(P), T.mun, e(.45, .12));
+  const pg = esc > 4 ? .25 : esc > 1.2 ? .5 : 1, gt = e(3.2, 1.5), inv = (X, Y) => [(X - ox) / (cx * Kg * esc), (oy - Y) / (Kg * esc)], [lo0, la1] = inv(FX, M), [lo1, la0] = inv(w - M, h - M);
+  const gr = v => { const t = Math.round(Math.abs(v) * 60); return Math.floor(t / 60) + '°' + String(t % 60).padStart(2, '0') + "'"; };
+  for (let x = Math.ceil(lo0 / pg) * pg; x < lo1; x += pg) { const X = P([x, 0])[0]; d.lin([[X, M], [X, h - M]], T.grade, e(.22, .07)); d.txt(gr(x) + 'W', X + gt * .4, M + gt * 1.3, gt, { c: T.grade }); }
+  for (let y = Math.ceil(la0 / pg) * pg; y < la1; y += pg) { const Y = P([0, y])[1]; d.lin([[FX, Y], [w - M, Y]], T.grade, e(.22, .07)); d.txt(gr(y) + 'S', w - M - gt * .5, Y - gt * .4, gt, { c: T.grade, a: 'd' }); }
+  d.pol(rn, { s: T.borda, w: e(1.1, .3) });
+
+  // ---- colisões: caixas ocupadas e pontos das rodovias
+  const oc = [], livre = q => q[0] > FX + 1 && q[1] > M + 1 && q[2] < w - M - 1 && q[3] < h - M - 1 && !oc.some(r => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]);
+  const via = new Set(), G = e(1.1, .45);
+  const naVia = q => { for (let x = Math.round(q[0] / G); x <= Math.round(q[2] / G); x++) for (let y = Math.round(q[1] / G); y <= Math.round(q[3] / G); y++) if (via.has(x + '|' + y)) return true; return false; };
+
+  // ---- rodovias
+  const segs = cts.flatMap(c => c.segs.map(s => ({ c, s, p: s.linha.map(P) })));
+  for (const { p } of segs) for (let i = 1; i < p.length; i++) { const [x0, y0] = p[i - 1], [x1, y1] = p[i], m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (G * .7))); for (let j = 0; j <= m; j++) via.add(Math.round((x0 + (x1 - x0) * j / m) / G) + '|' + Math.round((y0 + (y1 - y0) * j / m) / G)); }
+  for (const { p } of segs) d.lin(p, '#ffffff', lr * 1.7);
+  for (const { c, p } of segs) d.lin(p, corC(c), lr, c.vencido ? [lr * 2.4, lr * 2] : null, c.vencido ? 0 : 1);
+
+  // ---- áreas reservadas: legenda, logos, rosa dos ventos, escala
+  oc.push([pl[0], pl[1], pl[0] + lg.W, pl[1] + lg.H], lo.q, ro, es);
+  const rx = (ro[0] + ro[2]) / 2, ry = (ro[1] + ro[3]) / 2, { kb, bl } = barra(esc), ex = es[0] + fe * .4, ey = es[1] + fe * 3;
+
+  // ---- pontes e passarelas (posição)
+  const ti = e(9.5, 2.5), pos = oaes.map(o => { const [x, y] = P([o.lon, o.lat]); oc.push([x - ti / 2, y - ti / 2, x + ti / 2, y + ti / 2]); return { o, x, y }; });
+
+  const falta = [], posN = (x, y, t, g) => [[x + g, y + t * .36, 'e'], [x - g, y + t * .36, 'd'], [x, y - g - t * .1, 'c'], [x, y + g + t * .75, 'c'], [x + g * .8, y - t * .35, 'e'], [x - g * .8, y - t * .35, 'd'], [x + g * .8, y + t, 'e'], [x - g * .8, y + t, 'd']];
+  // ---- cidades
+  const cid = [...D.sedes, ...(D.sedes.some(s => s[0] === 'Natal') ? [] : [['Natal', -35.2094, -5.7945]])].map(([nm, x, y]) => ({ nm, p: P([x, y]), r: rank(nm) })).sort((a, z) => a.r - z.r); let semCid = 0;
+  const nomes = [], cidades = f => { for (const c of cid.filter(f)) {
+    const [x, y] = c.p; if (x < FX || x > w - M || y < M || y > h - M) continue;
+    const t = [0, e(7, 2.3), e(5, 1.8), e(4.1, 1.55)][c.r], bd = c.r < 3, tw = L(c.nm, t, bd), r = [0, e(1.5, .45), e(1.15, .35), e(.85, .25)][c.r], g = 0; let ok = false;
+    for (const D1 of c.r === 1 ? [1, 2.2, 3.6, 5.5, 8, 11, 15, 20] : [1]) { const G1 = r + t * .28 * D1; if (ok) break; for (const [X, Y, a] of posN(x, y, t, G1)) {
+      const x0 = a === 'e' ? X : a === 'd' ? X - tw : X - tw / 2, q = [x0, Y - t * .78, x0 + tw, Y + t * .2];
+      if (livre(q) && !naVia(q)) { if (c.r === 1) d.ret(x - r, y - r, 2 * r, 2 * r, { f: T.txt, s: '#ffffff', w: r * .3 }); else d.circ(x, y, r, { f: T.txt, s: '#ffffff', w: r * .3 });
+        nomes.push(() => d.txt(c.nm, X, Y, t, { b: bd, c: T.txt, a, halo: T.rn })); oc.push(q, [x - r, y - r, x + r, y + r]); ok = true; break; }
+    } }
+    if (!ok) { semCid++; if (c.r === 1) falta.push(c.nm); }
+  } };
+  cidades(c => c.r === 1);
+
+  // ---- marcos de km
+  const um = passo === 1 && passoNum === 1, fk = um ? Math.min(e(3.2, 1.35), esc * .86) : e(3.9, 1.5), rk = passo === 1 ? Math.min(e(.75, .2), esc * (esc < 2.6 ? .17 : .22)) : e(1, .28), km = [], feito = new Set();
+  for (const { s } of segs) { const ms = D.marcos[s.br]; ms.forEach((m, i) => { const k = m[0]; if (!Number.isInteger(k) || k % passo || k < s.ki - .001 || k > s.kf + .001 || feito.has(s.br + '|' + k)) return; feito.add(s.br + '|' + k);
+    const viz = [ms[i - 1], ms[i + 1]].map(q => q && Math.abs(q[0] - k) <= 1.01 ? P([q[1], q[2]]) : null), p = P([m[1], m[2]]), a = viz[0] || p, z = viz[1] || p, dx = z[0] - a[0], dy = z[1] - a[1], t = Math.hypot(dx, dy) || 1; km.push({ br: s.br, k, p, n: [-dy / t, dx / t] }); }); }
+
+  // ---- etiquetas das BRs (reserva lugar antes dos números)
+  const fb = e(6.2, 2.1), bh = fb * 1.5, etq = [];
+  for (const { c, s, p } of segs) {
+    const ac = [0]; for (let i = 1; i < p.length; i++) ac.push(ac[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+    const tot = ac.at(-1), qt = Math.max(1, Math.round(tot / (w * .22))), bw = L('BR-' + s.br, fb, true) + fb * .9;
+    for (let q = 0; q < qt; q++) busca: for (const df of [0, .06, -.06, .12, -.12, .18, -.18, .25, -.25, .35, -.35]) {
+      const al = Math.max(0, Math.min(tot, tot * ((q + .5 + df) / qt))), i = Math.max(1, ac.findIndex(v => v >= al)), [x0, y0] = p[i - 1], [x1, y1] = p[i], t = (al - ac[i - 1]) / ((ac[i] - ac[i - 1]) || 1), m = Math.hypot(x1 - x0, y1 - y0) || 1;
+      for (const sg of [1, -1]) { const nx = -(y1 - y0) / m * sg, ny = (x1 - x0) / m * sg, of = Math.abs(nx) * bw / 2 + Math.abs(ny) * bh / 2 + fk * 2.2, X = x0 + (x1 - x0) * t + nx * of, Y = y0 + (y1 - y0) * t + ny * of, cxa = [X - bw / 2, Y - bh / 2, X + bw / 2, Y + bh / 2];
+        if (livre(cxa) && !naVia(cxa)) { oc.push(cxa); etq.push({ q: cxa, cor: corC(c), br: s.br, bw }); break busca; } }
+    }
+  }
+
+  // ---- km: ponto na rodovia e número ao lado (a cada 1 km o número sai atravessado)
+  const anel = passo > 1 || esc >= 2.6 ? { f: '#111111', s: '#ffffff', w: rk * .35 } : { f: '#111111' }; // pontos muito juntos: sem anel branco, para a cor da rodovia aparecer
+  for (const m of km) d.circ(m.p[0], m.p[1], rk, anel);
+  let semNum = 0; const semKm = [], chamadas = [];
+  for (const m of km) {
+    if (m.k % passoNum) continue;
+    const tx = String(m.k), tw = L(tx, fk, true), [nx, ny] = m.n, [mx, my] = m.p; let ok = false;
+    if (um) perto: for (const lg0 of [0, .4, .8]) for (const sg of [1, -1]) {
+      const ax = nx * sg, ay = ny * sg, g0 = lr * .85 + fk * .35 + ti * .55 * lg0; let rot = Math.atan2(ay, ax), a = 'e'; if (Math.cos(rot) < -1e-6) { rot += Math.PI; a = 'd'; }
+      const q0 = [mx + ax * g0, my + ay * g0], fim = [q0[0] + ax * tw, q0[1] + ay * tw], vx = Math.abs(ay) * fk * .34, vy = Math.abs(ax) * fk * .34;
+      // confere em pedaços: a caixa inteira de um texto inclinado acusaria choque falso
+      const n = 4, pd = []; for (let j = 0; j < n; j++) { const A = [q0[0] + (fim[0] - q0[0]) * j / n, q0[1] + (fim[1] - q0[1]) * j / n], B = [q0[0] + (fim[0] - q0[0]) * (j + 1) / n, q0[1] + (fim[1] - q0[1]) * (j + 1) / n]; pd.push([Math.min(A[0], B[0]) - vx, Math.min(A[1], B[1]) - vy, Math.max(A[0], B[0]) + vx, Math.max(A[1], B[1]) + vy]); }
+      if (pd.every(q => livre(q) && !naVia(q))) { d.txt(tx, q0[0] - Math.sin(rot) * fk * .35, q0[1] + Math.cos(rot) * fk * .35, fk, { b: true, c: T.txt, a, rot, halo: T.rn, hw: fk * .18 }); oc.push(...pd.map(q => [q[0] + fk * .06, q[1] + fk * .06, q[2] - fk * .06, q[3] - fk * .06])); ok = true; break perto; }
+    }
+    else busca: for (const g of [1, 1.6, 2.4]) for (const ds of g < 2 ? [0] : [0, .7, -.7]) for (const sg of [1, -1]) {
+      const of = Math.abs(nx) * tw / 2 + Math.abs(ny) * fk * .37 + lr * .5 + fk * .42 * g, X = mx + nx * sg * of - ny * ds * fk * 1.4, Y = my + ny * sg * of + nx * ds * fk * 1.4, q = [X - tw / 2, Y - fk * .4, X + tw / 2, Y + fk * .4];
+      if (livre(q) && !naVia(q)) { d.txt(tx, X, Y + fk * .36, fk, { b: true, c: T.txt, a: 'c', halo: T.rn }); oc.push(q); ok = true; break busca; }
+    }
+    // sem lugar ao lado: afasta o número e liga ao ponto com uma linha fina
+    if (!ok && !um) longe: for (const R of [3.5, 4.5, 5.5, 7, 8.5, 10]) for (let j = 0; j < 16; j++) { const an = j * Math.PI / 8, X = mx + Math.cos(an) * fk * R, Y = my + Math.sin(an) * fk * R, q = [X - tw / 2, Y - fk * .4, X + tw / 2, Y + fk * .4];
+      if (livre(q) && !naVia(q)) { const t = Math.min(tw / 2 / Math.max(Math.abs(Math.cos(an)), .01), fk * .45 / Math.max(Math.abs(Math.sin(an)), .01)) + fk * .12; chamadas.push(() => { d.lin([[mx, my], [X - Math.cos(an) * t, Y - Math.sin(an) * t]], T.txt, fk * .07); d.circ(mx, my, rk, { f: '#111111', s: '#ffffff', w: rk * .35 }); }); d.txt(tx, X, Y + fk * .36, fk, { b: true, c: T.txt, a: 'c', halo: T.rn }); oc.push(q); ok = true; break longe; } }
+    if (!ok) { semNum++; semKm.push('BR-' + m.br + ' km ' + m.k); }
+  }
+
+  cidades(c => c.r > 1);
+
+  nomes.forEach(f => f());
+
+  // ---- pontes, passarelas e etiquetas por cima
+  for (const { o, x, y } of pos) { const tm = o.nPass ? ti * 1.5 : ti; d.svg(icone(corO(o), o.nPass), x - tm / 2, y - tm / 2, tm); }
+  chamadas.forEach(f => f());
+  for (const { q, cor, br, bw } of etq) { d.ret(q[0], q[1], bw, bh, { f: cor, s: '#ffffff', w: fb * .09 }, bh * .22); const [R, V, A] = [1, 3, 5].map(i => parseInt(cor.substr(i, 2), 16));
+    d.txt('BR-' + br, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2 + fb * .36, fb, { b: true, c: .3 * R + .59 * V + .11 * A > 165 ? '#1b212b' : '#ffffff', a: 'c' }); }
+  if (inteiro) { const fr = e(8, 2.6), dentro = (x, y) => { let v = false; for (const a of rn) for (let i = 0, k = a.length - 1; i < a.length; k = i++) if ((a[i][1] > y) !== (a[k][1] > y) && x < a[i][0] + (y - a[i][1]) / (a[k][1] - a[i][1]) * (a[k][0] - a[i][0])) v = !v; return v; };
+    const regiao = (ls, cor, i, esp, lugares, rot = 0) => { const lm = Math.max(...ls.map(t => L(t, fr, !i) + esp * t.length)) / 2 + fr * .5, am = fr * 1.25 * ls.length / 2 + fr * .2; for (const g of lugares) { const [X, Y] = P(g), [a, c] = rot ? [am, lm] : [lm, am], q = [X - a, Y - c, X + a, Y + c]; let ok = livre(q); for (let j = 0; ok && j <= 8; j++) for (let k = 0; k <= 8; k++) if (dentro(q[0] + (q[2] - q[0]) * j / 8, q[1] + (q[3] - q[1]) * k / 8)) { ok = false; break; } if (!ok) continue;
+      ls.forEach((t, n) => d.txt(t, rot ? X + fr * .36 : X, rot ? Y : Y - am + fr * 1.05 + n * fr * 1.25, fr, { c: cor, i, b: !i, a: 'c', esp, rot })); oc.push(q); return; } };
+    regiao(['OCEANO', 'ATLÂNTICO'], T.marT, true, fr * .12, [[-35.05, -5.45], [-35.0, -5.3], [-35.1, -5.15], [-35.9, -4.75], [-36.4, -4.8]]);
+    regiao(['PARAÍBA'], T.fraco, false, fr * .25, [[-37.1, -6.98], [-37.55, -6.6], [-37.6, -6.75], [-36.0, -6.65], [-35.9, -6.75], [-35.6, -6.7], [-37.3, -7.05]]);
+    regiao(['CEARÁ'], T.fraco, false, fr * .25, [[-38.1, -5.5], [-38.35, -5.7], [-38.5, -5.75], [-38.0, -5.2], [-38.3, -5.3], [-37.7, -4.95]], -Math.PI / 2); }
+
+  d.rest();
+
+  // ---- rosa dos ventos
+  const ang = (q, R) => [rx + Math.sin(q) * rr * R, ry - Math.cos(q) * rr * R];
+  d.circ(rx, ry, rr, { f: '#ffffff', s: T.moldura, w: e(.6, .18) }); d.circ(rx, ry, rr * .9, { s: T.moldura, w: e(.25, .08) });
+  for (let a = 0; a < 360; a += 10) d.lin([ang(a * RAD, a % 90 ? a % 30 ? .95 : .9 : .86), ang(a * RAD, 1)], T.moldura, e(.3, .09));
+  for (const [off, R] of [[45, .56], [0, .84]]) for (let a = off; a < 360; a += 90) for (const sg of [1, -1]) d.pol([[[rx, ry], ang(a * RAD, R), ang(a * RAD + sg * Math.PI / 4, .17)]], { f: sg > 0 ? T.cab : '#ffffff', s: T.cab, w: e(.3, .09) });
+  const fv = e(7.5, 2.4); for (const [l, x, y] of [['N', 0, -1], ['S', 0, 1], ['L', 1, 0], ['O', -1, 0]]) d.txt(l, rx + x * rr * 1.2, ry + y * rr * 1.2 + fv * .36, fv, { b: true, c: T.txt, a: 'c', halo: inteiro ? T.mar : '#ffffff' });
+
+  // ---- escala e fontes
+  d.txt('Escala 1:' + (Math.round(1e6 / esc / 1000) * 1000).toLocaleString('pt-BR'), ex, ey - fe * 1.9, fe, { b: true, c: T.txt });
+  for (let i = 0; i < 4; i++) d.ret(ex + bl * i / 4, ey, bl / 4, bt, { f: i % 2 ? '#ffffff' : T.moldura, s: T.moldura, w: e(.3, .1) });
+  for (let i = 0; i <= 4; i++) d.txt(String(kb * i / 4).replace('.', ',') + (i === 4 ? ' km' : ''), ex + bl * i / 4, ey - fe * .45, fe * .9, { c: T.txt, a: 'c' });
+  d.txt(fonteTx, ex, ey + bt + fe * 1.35, fe * .8, { c: T.txt });
+
+  lg.desenha(pl[0], pl[1]);
+
+  // ---- logos e moldura
+  const { g: gl, q: ql } = lo; d.svg(document.querySelector('.logoimg svg').outerHTML, ql[0], ql[1], lgw, T.logo);
+  d.svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 781 199"><path fill="#22356b" fill-rule="evenodd" d="${DNIT_PATH}"/></svg>`, gl.lado ? ql[0] + lgw + vao : ql[0] + (lgw - dgw) / 2, gl.lado ? ql[1] + (lgh - dgh) / 2 : ql[1] + lgh + vao * .7, dgw);
+  d.ret(FX, M, w - M - FX, h - 2 * M, { s: T.moldura, w: e(.9, .25) });
+  d.rec = recorte; return { bytes: await d.bytes(titulo), info: { escala: Math.round(1e6 / esc), kms: km.length, semKm, numeros: km.filter(m => !(m.k % passoNum)).length, passoNum, semNum, semCid, falta, z: lg.z, cols: lg.cols } };
+}
+// ---------- painel "Gerar PDF" ----------
+const pdfUI = (() => {
+  const FOLHAS = [['A4', 297, 210, '29,7 × 21 cm'], ['A3', 420, 297, '42 × 29,7 cm'], ['A2', 594, 420, '59,4 × 42 cm'], ['A1', 841, 594, '84,1 × 59,4 cm'], ['120 × 80', 1200, 800, 'cm'], ['150 × 100', 1500, 1000, 'cm']];
+  const el = document.createElement('div'); el.className = 'pdfw'; el.hidden = true; document.body.appendChild(el);
+  const curto = t => esc(t.replace(/\s*(Ltda\.?|S\.A\.?)\s*$/i, '')), est = { passo: 5, folha: 4, quadro: 'rn' };
+  const linha = (tipo, id, ic, t, s) => `<label><input type="checkbox" data-t="${tipo}" data-id="${id}">${ic}<span><b>${t}</b><small>${s}</small></span></label>`;
+  const ponte = g => g === 'pass' ? PASS_SVG(0, 24) : PONTE_SVG(corGrupo(g), escurece(corGrupo(g)), 22);
+  el.innerHTML = `<div class="pdfp" role="dialog" aria-modal="true" aria-label="Gerar PDF do mapa"><h3>Gerar PDF do mapa<button type="button" class="px" title="Fechar">✕</button></h3><div class="pdfc"><div>
+    <h4>Contratos <span><button type="button" data-m="1">marcar todos</button> · <button type="button" data-m="">limpar</button></span></h4><div class="pl">${
+    D.contratos.map(c => linha('ct', c.id, `<u style="background:${c.vencido ? '#7d8590' : c.cor}"></u>`, curto(c.emp), c.id + ' · ' + c.segs.map(s => 'BR-' + s.br).join(', ') + (c.vencido ? ' · vencido' : ''))).join('')
+    + PROARTE.map(p => linha('gp', p.chave, `<i>${ponte(p.chave)}</i>`, curto(p.emp), p.id + ' · ' + (p.desc || p.oaes.length + ' pontes') + (p.vencido ? ' · vencido' : ''))).join('')
+    + linha('ou', 'outra', `<i>${ponte('outra')}</i>`, 'Demais pontes', 'fora dos contratos do PROARTE')}</div></div><div>
+    <h4>Título</h4><input type="text" maxlength="60" value="MAPA DE CONTRATOS">
+    <h4>Marcos de km a cada</h4><div class="sg" data-g="passo">${[1, 5, 10, 20, 50].map(v => `<button type="button" data-v="${v}">${v} km</button>`).join('')}</div>
+    <h4>Tamanho da folha</h4><div class="sg t" data-g="folha">${FOLHAS.map((f, i) => `<button type="button" data-v="${i}">${f[0]}<small>${f[3]}</small></button>`).join('')}</div>
+    <h4>Enquadramento</h4><div class="sg" data-g="quadro"><button type="button" data-v="rn">RN inteiro</button><button type="button" data-v="contratos">Só os contratos marcados</button></div>
+    <div class="av"></div></div></div><div class="pf"><button type="button" class="px">Cancelar</button><button type="button" class="ok">Gerar PDF</button></div></div>`;
+  const av = el.querySelector('.av'), ok = el.querySelector('.ok'), tit = el.querySelector('input[type=text]'), cks = [...el.querySelectorAll('input[type=checkbox]')];
+  let vez = 0, pronto = null, rel = 0;
+  const pinta = () => el.querySelectorAll('.sg').forEach(g => g.querySelectorAll('button').forEach(b => { const s = b.dataset.v === String(est[g.dataset.g]); b.classList.toggle('s', s); b.setAttribute('aria-pressed', s); }));
+  const opcoes = () => { const f = FOLHAS[est.folha], m = t => cks.filter(c => c.checked && c.dataset.t === t).map(c => c.dataset.id); return { w: f[1], h: f[2], passo: est.passo, quadro: est.quadro, ids: m('ct'), grupos: m('gp'), outras: m('ou').length > 0, titulo: tit.value.trim() || 'MAPA DE CONTRATOS' }; };
+  const aviso = (cls, t) => { av.className = 'av ' + cls; av.textContent = t; };
+  // monta o PDF de verdade a cada mudança: o aviso mostra o que vai sair, e o botão só entrega
+  const calcula = () => { clearTimeout(rel); pronto = null; ok.disabled = true; const n = ++vez, o = opcoes();
+    if (!o.ids.length && !o.grupos.length && !o.outras) return aviso('at', 'Marque pelo menos um contrato.');
+    aviso('', 'Calculando…'); rel = setTimeout(async () => { try { const r = await geraPdfMapa(o); if (n !== vez) return; const i = r.info, f = FOLHAS[est.folha][0]; pronto = { ...r, nome: `${o.titulo} - ${f.replace(/ × /, 'x')} - km ${o.passo}.pdf`.replace(/[\\/:*?"<>|]/g, '-') }; ok.disabled = false;
+      const e = 'Escala 1:' + (Math.round(i.escala / 1000) * 1000).toLocaleString('pt-BR') + '. ';
+      if (!i.kms) aviso('bo', e + 'Sem marcos de km: só pontes marcadas.');
+      else if (i.passoNum !== o.passo) aviso('at', e + `Nesta folha não há espaço para numerar todo km: sai um ponto a cada 1 km e o número a cada ${i.passoNum}. Para numerar todos, use uma folha maior.`);
+      else if (i.semNum) aviso(i.semNum / i.numeros > .05 ? 'at' : 'bo', e + `${i.numeros - i.semNum} de ${i.numeros} km numerados; ${i.semNum <= 3 ? 'não há espaço para o número em ' + i.semKm.join(', ') : 'em ' + i.semNum + ' pontos, quase todos junto de pontes, não há espaço para o número'}.`);
+      else aviso('bo', e + `Todos os ${i.numeros} marcos de km cabem nesta folha.`);
+    } catch (x) { console.error(x); if (n === vez) aviso('at', 'Não foi possível montar o PDF com estas opções. Tente outra folha.'); } }, 180); };
+  const fecha = () => { el.hidden = true; vez++; clearTimeout(rel); pronto = null; };
+  const abre = () => { for (const c of cks) c.checked = c.dataset.t === 'ct' ? visiveis.has(c.dataset.id) : c.dataset.t === 'gp' ? $('tg_' + c.dataset.id).checked : false; el.hidden = false; pinta(); calcula(); };
+  el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (ev.target === el || (b && b.classList.contains('px'))) return fecha(); if (!b) return;
+    if ('m' in b.dataset) { cks.forEach(c => c.checked = !!b.dataset.m); calcula(); }
+    else if (b.dataset.v) { const g = b.parentNode.dataset.g; est[g] = g === 'quadro' ? b.dataset.v : +b.dataset.v; pinta(); calcula(); }
+    else if (b === ok && pronto) { const u = URL.createObjectURL(new Blob([pronto.bytes], { type: 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = pronto.nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); aviso('bo', 'PDF gerado: ' + pronto.nome); } });
+  cks.forEach(c => c.addEventListener('change', calcula)); tit.addEventListener('input', calcula);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !el.hidden) fecha(); });
+  return { abre, fecha, opcoes };
+})();
 </script>
 </body>
 </html>
