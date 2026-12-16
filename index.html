@@ -121,6 +121,11 @@
   }
   footer { font-size:11px; color:#7f8794; padding:14px 22px 18px; line-height:1.45; }
   .leg { display:flex; align-items:center; gap:10px; } .leg > span:first-child { flex:0 0 24px; width:24px; margin:0; display:flex; align-items:center; justify-content:center; } .leg > span:first-child svg { display:block; margin:0; }
+  .escala { margin:0 0 12px 16px !important; pointer-events:none !important; color:#26384b; font:600 10.5px/1 "Segoe UI",Roboto,Arial,sans-serif; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff; }
+  .escala .en { display:flex; justify-content:space-between; margin-bottom:4px; } .escala .en span { width:0; display:flex; justify-content:center; white-space:nowrap; }
+  .escala .es { display:flex; height:6px; border:1px solid #34506b; box-shadow:0 0 0 1px rgba(255,255,255,.7); } .escala .es i { flex:1; background:#34506b; } .escala .es i:nth-child(even) { background:#fff; }
+  .mapaEscuro .escala { color:#fff; text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000; } .mapaEscuro .escala .es { border-color:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.45); }
+  @media (max-width: 760px) { .escala { margin-bottom:34px !important; } }
   .pdfw { position:fixed; inset:0; z-index:60; background:rgba(12,16,22,.5); display:flex; align-items:center; justify-content:center; padding:14px; }
   .pdfw[hidden] { display:none; }
   .pdfw * { box-sizing:border-box; }
@@ -373,7 +378,14 @@ const map = new maplibregl.Map({
 });
 map.touchZoomRotate.disableRotation();
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
-map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+// escala: régua zebrada com início, meio e fim (como no PDF); mede no centro do mapa
+map.addControl({ onAdd(m) {
+  const el = document.createElement('div'); el.className = 'maplibregl-ctrl escala'; el.innerHTML = '<div class="en"><span>0</span><span></span><span></span></div><div class="es"><i></i><i></i><i></i><i></i></div>';
+  const [, me, fi] = el.querySelectorAll('span'), n = v => v.toLocaleString('pt-BR');
+  this.f = () => { const y = m.getContainer().clientHeight / 2, x = m.getContainer().clientWidth / 2, mt = m.unproject([x - 50, y]).distanceTo(m.unproject([x + 50, y])); if (!(mt > 0)) return;
+    const p = 10 ** Math.floor(Math.log10(mt)), d = [5, 3, 2, 1].find(k => k * p <= mt) * p, km = d >= 1000, u = km ? 1000 : 1;
+    el.style.width = 100 * d / mt + 'px'; me.textContent = n(d / u / 2); fi.textContent = n(d / u) + (km ? ' km' : ' m'); };
+  this.m = m; m.on('move', this.f); m.on('resize', this.f); this.f(); return el; }, onRemove() { this.m.off('move', this.f); this.m.off('resize', this.f); } }, 'bottom-left');
 map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Esri, HERE, Garmin, © OpenStreetMap · SNV/DNIT · VGeo' }), 'bottom-right');
 const gps = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, fitBoundsOptions: { maxZoom: 15 } });
 map.addControl(gps, 'top-left');
@@ -457,7 +469,7 @@ map.on('load', async () => {
 });
 
 function aplicaCorRotulos() {
-  const escuro = ['grafite', 'escuro', 'satelite'].includes(temaAtual);
+  const escuro = ['grafite', 'escuro', 'satelite'].includes(temaAtual); map.getContainer().classList.toggle('mapaEscuro', escuro);
   map.setPaintProperty('clc', 'line-color', escuro ? '#ffa9bb' : COR_CLC); map.setPaintProperty('clc', 'line-opacity', escuro ? 1 : .8); map.setPaintProperty('clc', 'line-width', ['interpolate', ['linear'], ['zoom'], 7, escuro ? 2.9 : 2.2, 13, escuro ? 5.2 : 4.5]);
   const halo = escuro ? 'rgba(10,12,16,.9)' : 'rgba(255,255,255,.95)';
   const cores = escuro ? { cid1: '#f1f3f6', cid2: '#dfe3ea', cid3: '#c9cfd8', fora1: '#9aa3ae', fora3: '#8a929d' } : { cid1: '#26384b', cid2: '#34465a', cid3: '#4a5a6c', fora1: '#7d8896', fora3: '#8b95a2' };
