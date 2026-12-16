@@ -604,7 +604,7 @@ const popCt = (c, s) => card({ eb: 'Contrato · ' + esc(c.prog || 'DNIT'), titul
   b1: { t: 'Ver no mapa', go: () => vaiContrato(c) }, b2: btnDados });
 const popClc = rn => { const r = D.clc.find(x => x.rn === rn); return card({ eb: 'CLC · traçado OSM aproximado', titulo: rn + ' – Construtora Luiz Costa', cor: COR_CLC, rows: [
   ['Contrato', CLC.id], ['Objeto', 'Rodovias impactadas pelo desvio do bloqueio no km 203,64 da BR-304/RN'],
-  ['Extensão (OSM)', f2(r.total, 1) + ' km'], ['Prazo', '631 dias · <span class="venc">vencido no SIGO</span>'], ['Observação', 'Sem km oficial nem limites do segmento']],
+  ['Extensão (OSM)', f2(r.total, 1) + ' km'], ['Prazo', '631 dias · <span class="venc">vencido</span>'], ['Observação', 'Sem km oficial nem limites do segmento']],
   b1: { t: 'Ver no mapa', go: () => map.fitBounds(bbox(r.linhas.flat()), { padding: 40, duration: 900 }) }, b2: btnDados }); };
 const popKm = (br, k, lon, lat) => { const ct = ctDoKm(br, k), int = Number.isInteger(k); return card({ eb: 'Marco quilométrico', titulo: `BR-${br}/RN · km ${f2(k, int ? 0 : 2)}`, cor: ct ? ct.cor : '#0a78c2', rows: [
   ['Contrato', ct ? esc(ct.id) : '–'], ['Empresa', ct ? esc(ct.emp) : '–'], ['Coordenadas', `<span class="mono">${lat.toFixed(5)}, ${lon.toFixed(5)}</span>`]],
