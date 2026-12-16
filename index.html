@@ -391,7 +391,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'mun', type: 'line', source: 'mun', paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 7, .5, 12, 1.2] } });
   map.addLayer({ id: 'rn-borda', type: 'line', source: 'rn', layout: { 'line-join': 'round' } });
   // CLC
-  map.addLayer({ id: 'clc', type: 'line', source: 'clc', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': COR_CLC, 'line-opacity': .8, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 2.2, 13, 4.5], 'line-dasharray': [.1, 2] } });
+  map.addLayer({ id: 'clc', type: 'line', source: 'clc', layout: { visibility: $('tgClc').checked ? 'visible' : 'none', 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': COR_CLC, 'line-opacity': .8, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 2.2, 13, 4.5], 'line-dasharray': [.1, 2] } });
   // contratos: halo + linha (vencidos tracejados)
   const larg = ['interpolate', ['linear'], ['zoom'], 7, 2.6, 10, 4, 14, 6.5, 17, 9];
   map.addLayer({ id: 'ct-halo', type: 'line', source: 'ct', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-opacity': .85, 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 5.4, 10, 7, 14, 10, 17, 13] } });
@@ -552,7 +552,7 @@ for (const p of PROARTE) { const el = document.createElement('div'), porBr = {};
 const vaiClc = () => map.fitBounds(bbox(D.clc.flatMap(r => r.linhas.flat())), { padding: 40, duration: 900 });
 const pintaClc = () => prontos && map.setLayoutProperty('clc', 'visibility', $('tgClc').checked ? 'visible' : 'none'), ligaClc = () => { $('tgClc').checked = true; pintaClc(); };
 { const el = document.createElement('div'); el.className = 'it po venc';
-  el.innerHTML = `<span class="bar" style="background:repeating-linear-gradient(${COR_CLC} 0 5px,transparent 5px 9px)"></span><span class="tx"><b>CLC - Construtora Luiz Costa</b><small>${CLC.id} · traçado aproximado</small><span class="chs g">${D.clc.map(r => r.rn).sort().map(r => `<span class="ch">${r}</span>`).join('')}</span></span><input type="checkbox" class="tgl" id="tgClc" checked style="--c:${COR_CLC}">`;
+  el.innerHTML = `<span class="bar" style="background:repeating-linear-gradient(${COR_CLC} 0 5px,transparent 5px 9px)"></span><span class="tx"><b>CLC - Construtora Luiz Costa</b><small>${CLC.id} · traçado aproximado</small><span class="chs g">${D.clc.map(r => r.rn).sort().map(r => `<span class="ch">${r}</span>`).join('')}</span></span><input type="checkbox" class="tgl" id="tgClc" style="--c:${COR_CLC}">`;
   el.querySelector('input').addEventListener('click', e => { e.stopPropagation(); pintaClc(); });
   el.addEventListener('click', () => { ligaClc(); vaiClc(); fecharSideMobile(); });
   $('lstVenc').appendChild(el); }
