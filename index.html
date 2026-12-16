@@ -277,6 +277,18 @@ const gjMun = fc(D.municipios.map(m => ({ type: 'Feature', properties: { nome: m
 const ctPorId = {}, segPorChave = {};
 const gjCt = fc(D.contratos.flatMap(c => { ctPorId[c.id] = c; return c.segs.map((s, i) => { segPorChave[c.id + '|' + i] = s; return { type: 'Feature', properties: { id: c.id, seg: i, cor: c.cor, venc: !!c.vencido, br: s.br }, geometry: { type: 'LineString', coordinates: s.linha } }; }); }));
 const gjClc = fc(D.clc.flatMap(r => r.linhas.map(l => ({ type: 'Feature', properties: { rn: r.rn }, geometry: { type: 'LineString', coordinates: l } }))));
+// plaquinhas das RNs: emenda os pedaços do traçado para a placa caber na linha; de longe sai uma por rodovia, no meio do trecho maior
+const gjRnL = [], gjRnP = [];
+for (const r of D.clc) {
+  const ls = r.linhas.map(l => l.slice()), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) { const a = ls[i], b = ls[j], T = .003; let n = null;
+    if (dist(a.at(-1), b[0]) < T) n = a.concat(b); else if (dist(a.at(-1), b.at(-1)) < T) n = a.concat(b.slice().reverse()); else if (dist(a[0], b.at(-1)) < T) n = b.concat(a); else if (dist(a[0], b[0]) < T) n = b.slice().reverse().concat(a);
+    if (n) { ls[i] = n; ls.splice(j, 1); j = i; } }
+  const comp = l => l.reduce((s, p, i) => i ? s + dist(p, l[i - 1]) : 0, 0), m = ls.sort((a, b) => comp(b) - comp(a))[0]; let q = comp(m) / 2, k = 1; while (k < m.length - 1 && q > dist(m[k], m[k - 1])) { q -= dist(m[k], m[k - 1]); k++; }
+  const t = q / (dist(m[k], m[k - 1]) || 1), meio = [0, 1].map(c => m[k - 1][c] + (m[k][c] - m[k - 1][c]) * t);
+  gjRnP.push({ type: 'Feature', properties: { rn: r.rn }, geometry: { type: 'Point', coordinates: meio } }); for (const l of ls) gjRnL.push({ type: 'Feature', properties: { rn: r.rn }, geometry: { type: 'LineString', coordinates: l } });
+}
+const CAMADAS_CLC = ['clc', 'esc-rn0', 'esc-rn'];
 const ctDoKm = (br, k) => D.contratos.find(c => !c.vencido && c.segs.some(s => s.br === br && k >= s.ki && k <= s.kf));
 const gjKm = fc(Object.entries(D.marcos).flatMap(([br, ms]) => ms.map(([k, lon, lat]) => { const int = Number.isInteger(k);
   return { type: 'Feature', properties: { br, k, int, img: int ? `pl|${br}|${k}` : `lb|km ${f2(k)}` }, geometry: { type: 'Point', coordinates: [lon, lat] } }; })));
@@ -333,12 +345,12 @@ function desenhaSede(t) { // nome da cidade com ponto e contorno suave
   x.lineWidth = 3; x.strokeText(t, 9, h / 2 + .5); x.fillText(t, 9, h / 2 + .5);
   return x.getImageData(0, 0, cv.width, cv.height);
 }
-function desenhaEscudo(br) { // escudo da BR ao longo das rodovias
-  const t = 'BR-' + br, m = document.createElement('canvas').getContext('2d'); m.font = `700 10.5px ${FONTE}`;
+function desenhaEscudo(t, cor = '#252a34') { // escudo da rodovia (BR em grafite, RN da CLC em rosa)
+  const m = document.createElement('canvas').getContext('2d'); m.font = `700 10.5px ${FONTE}`;
   const w = Math.ceil(m.measureText(t).width) + 12, h = 17, cv = document.createElement('canvas'); cv.width = Math.round(w * PRT); cv.height = Math.round((h + 2) * PRT);
   const x = cv.getContext('2d'); x.scale(PRT, PRT);
   x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 2; x.shadowOffsetY = 1;
-  x.fillStyle = '#252a34'; rrect(x, .5, .5, w - 1, h - 1, 4.5); x.fill(); x.shadowColor = 'transparent';
+  x.fillStyle = cor; rrect(x, .5, .5, w - 1, h - 1, 4.5); x.fill(); x.shadowColor = 'transparent';
   x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 1; rrect(x, 1.8, 1.8, w - 3.6, h - 3.6, 3.2); x.stroke();
   x.fillStyle = '#fff'; x.font = `700 10.5px ${FONTE}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + .5);
   return x.getImageData(0, 0, cv.width, cv.height);
@@ -369,7 +381,8 @@ gps.on('geolocate', e => mostraKm({ lng: e.coords.longitude, lat: e.coords.latit
 map.on('styleimagemissing', e => {
   const id = e.id; if (map.hasImage(id)) return;
   if (id.startsWith('pl|')) { const [, br, k] = id.split('|'); map.addImage(id, desenhaPlaca(br, k), { pixelRatio: PRT }); }
-  else if (id.startsWith('esc|')) map.addImage(id, desenhaEscudo(id.slice(4)), { pixelRatio: PRT });
+  else if (id.startsWith('esc|')) map.addImage(id, desenhaEscudo('BR-' + id.slice(4)), { pixelRatio: PRT });
+  else if (id.startsWith('rn|')) map.addImage(id, desenhaEscudo(id.slice(3), escurece(COR_CLC, .88)), { pixelRatio: PRT });
   else if (id.startsWith('sd|')) { sedesFeitas.add(id); map.addImage(id, desenhaSede(id.slice(3)), { pixelRatio: PR }); }
   else if (id.startsWith('lb|')) map.addImage(id, desenhaEtiqueta(id.slice(3)), { pixelRatio: PRT });
 });
@@ -379,7 +392,7 @@ map.on('load', async () => {
   for (const [id, r] of Object.entries(RASTER)) map.addSource(id, { type: 'raster', tiles: r.tiles, tileSize: 256, maxzoom: r.maxzoom });
   map.addSource('rn', { type: 'geojson', data: gjRN }); map.addSource('masc', { type: 'geojson', data: gjMasc });
   map.addSource('viz', { type: 'geojson', data: gjViz }); map.addSource('mun', { type: 'geojson', data: gjMun });
-  map.addSource('ct', { type: 'geojson', data: gjCt }); map.addSource('clc', { type: 'geojson', data: gjClc });
+  map.addSource('ct', { type: 'geojson', data: gjCt }); map.addSource('clc', { type: 'geojson', data: gjClc }); map.addSource('rnL', { type: 'geojson', data: fc(gjRnL) }); map.addSource('rnP', { type: 'geojson', data: fc(gjRnP) });
   map.addSource('km', { type: 'geojson', data: gjKm }); map.addSource('sede', { type: 'geojson', data: gjSede }); map.addSource('fora', { type: 'geojson', data: gjFora }); map.addSource('regiao', { type: 'geojson', data: gjRegiao }); map.addSource('oae', { type: 'geojson', data: gjOae });
   const rf = { 'raster-fade-duration': 200 };
   for (const id of ['cinzaB', 'grafiteB', 'sat', 'ruas']) map.addLayer({ id: 'r-' + id, type: 'raster', source: id, layout: { visibility: 'none' }, paint: rf });
@@ -405,6 +418,9 @@ map.on('load', async () => {
     paint: { 'text-color': ['match', ['get', 't'], 'mar', '#6a8aa6', 'rn', 'rgba(52,80,107,.30)', '#9aa5b2'], 'text-halo-color': 'rgba(255,255,255,.6)', 'text-halo-width': ['match', ['get', 't'], 'rn', 0, 1], 'text-opacity': ['interpolate', ['linear'], ['zoom'], 8.5, 1, 10, 0] } });
   map.addLayer({ id: 'esc-br', type: 'symbol', source: 'ct', minzoom: 7.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 8, 180, 13, 420], 'icon-image': ['concat', 'esc|', ['get', 'br']],
     'icon-rotation-alignment': 'viewport', 'icon-padding': 6, 'symbol-sort-key': 5 } });
+  const visRn = $('tgClc').checked ? 'visible' : 'none', rnLay = { visibility: visRn, 'icon-image': ['concat', 'rn|', ['get', 'rn']], 'icon-rotation-alignment': 'viewport' };
+  map.addLayer({ id: 'esc-rn0', type: 'symbol', source: 'rnP', maxzoom: 9, layout: { ...rnLay, 'icon-padding': 1 } });
+  map.addLayer({ id: 'esc-rn', type: 'symbol', source: 'rnL', minzoom: 9, layout: { ...rnLay, 'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 9, 200, 13, 420], 'icon-padding': 4 } });
   const cidade = (id, src, r, minz, fonte, tam, cor) => {
     const fade = ['interpolate', ['linear'], ['zoom'], minz, 0, minz + .4, 1];
     map.addLayer({ id: id + '-pt', type: 'circle', source: src, minzoom: minz, filter: ['==', ['get', 'r'], r], paint: { 'circle-radius': r === 1 ? 3 : 2.2, 'circle-color': cor, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2, 'circle-opacity': fade, 'circle-stroke-opacity': fade } });
@@ -430,7 +446,7 @@ map.on('load', async () => {
     'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 14 / 30, 14, 1], 'symbol-sort-key': ['case', ['get', 'pro'], 1, 0] } });
   map.addLayer({ id: 'oae-pass', type: 'symbol', source: 'oae', filter: ['==', ['get', 'grupo'], 'pass'], layout: { 'icon-image': ['concat', 'pass-', ['get', 'n']], 'icon-allow-overlap': true, 'icon-padding': 8, 'symbol-sort-key': ['get', 'n'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 14 / 30, 14, 1] } });
   // nomes de cidades e escudos das BRs por cima das pontes (texto sempre legível)
-  for (const id of ['esc-br', 'fora3-pt', 'fora3', 'fora1-pt', 'fora1', 'cid3-pt', 'cid3', 'cid2-pt', 'cid2', 'cid1-pt', 'cid1', 'oae-pass']) map.moveLayer(id);
+  for (const id of ['esc-br', 'fora3-pt', 'fora3', 'fora1-pt', 'fora1', 'cid3-pt', 'cid3', 'cid2-pt', 'cid2', 'cid1-pt', 'cid1', 'oae-pass', 'esc-rn', 'esc-rn0']) map.moveLayer(id);
   // mapa pronto
   prontos = true;
   aplicaTema(URLP.get('tema') || "ardosia");
@@ -441,6 +457,7 @@ map.on('load', async () => {
 
 function aplicaCorRotulos() {
   const escuro = ['grafite', 'escuro', 'satelite'].includes(temaAtual);
+  map.setPaintProperty('clc', 'line-color', escuro ? '#ffa9bb' : COR_CLC); map.setPaintProperty('clc', 'line-opacity', escuro ? 1 : .8); map.setPaintProperty('clc', 'line-width', ['interpolate', ['linear'], ['zoom'], 7, escuro ? 2.9 : 2.2, 13, escuro ? 5.2 : 4.5]);
   const halo = escuro ? 'rgba(10,12,16,.9)' : 'rgba(255,255,255,.95)';
   const cores = escuro ? { cid1: '#f1f3f6', cid2: '#dfe3ea', cid3: '#c9cfd8', fora1: '#9aa3ae', fora3: '#8a929d' } : { cid1: '#26384b', cid2: '#34465a', cid3: '#4a5a6c', fora1: '#7d8896', fora3: '#8b95a2' };
   if (map.getLayer('lbl-regiao')) { map.setPaintProperty('lbl-regiao', 'text-color', ['match', ['get', 't'], 'mar', escuro ? '#9fb8cf' : '#6a8aa6', 'rn', escuro ? 'rgba(255,255,255,.22)' : 'rgba(52,80,107,.30)', escuro ? '#a3acb8' : '#9aa5b2']); map.setPaintProperty('lbl-regiao', 'text-halo-color', escuro ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.6)'); }
@@ -550,7 +567,7 @@ for (const p of PROARTE) { const el = document.createElement('div'), porBr = {};
   $(p.vencido ? 'lstVenc' : 'lstAtivos').appendChild(el); }
 // contrato da CLC: rodovias estaduais (RN), sem km oficial
 const vaiClc = () => map.fitBounds(bbox(D.clc.flatMap(r => r.linhas.flat())), { padding: 40, duration: 900 });
-const pintaClc = () => prontos && map.setLayoutProperty('clc', 'visibility', $('tgClc').checked ? 'visible' : 'none'), ligaClc = () => { $('tgClc').checked = true; pintaClc(); };
+const pintaClc = () => prontos && CAMADAS_CLC.forEach(c => map.setLayoutProperty(c, 'visibility', $('tgClc').checked ? 'visible' : 'none')), ligaClc = () => { $('tgClc').checked = true; pintaClc(); };
 { const el = document.createElement('div'); el.className = 'it po venc';
   el.innerHTML = `<span class="bar" style="background:repeating-linear-gradient(${COR_CLC} 0 5px,transparent 5px 9px)"></span><span class="tx"><b>CLC - Construtora Luiz Costa</b><small>${CLC.id} · traçado aproximado</small><span class="chs g">${D.clc.map(r => r.rn).sort().map(r => `<span class="ch">${r}</span>`).join('')}</span></span><input type="checkbox" class="tgl" id="tgClc" style="--c:${COR_CLC}">`;
   el.querySelector('input').addEventListener('click', e => { e.stopPropagation(); pintaClc(); });
