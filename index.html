@@ -284,9 +284,10 @@ const tab = rows => '<table>' + rows.filter(r => r[1] !== undefined && r[1] !== 
 const escurece = (h, f = .55) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.substr(i, 2), 16) * f).toString(16).padStart(2, '0')).join('');
 
 // ---------- Temas ----------
+const TOM_RN = { 1: ['#e5ecf4', '#f2f4f6'], 2: ['#eaf0f7', '#f3f5f7'], 3: ['#f0f4f9', '#f0f2f4'] }[+(URLP.get('tom') || 2)];
 const TEMAS = {
   champanhe:{ nome: 'Premium · Champanhe', marAzul: true, tiles: 'cinza', mar: '#cddde4', fora: '#f6f2eb', foraOp: .9, rn: '#e9d8b8', rnOp: .28, borda: '#9a7b4f', bordaW: 2.4, mun: '#d6cab5', munOp: .9, txt: '#6b5a43', halo: '#f6f2eb' },
-  ardosia:  { nome: 'Mapa', marAzul: true, tiles: 'cinza', mar: '#bcd3e2', fora: '#eef2f6', foraOp: .9, rn: '#dfe8f1', rnOp: .45, borda: '#34506b', bordaW: 2.4, mun: '#c2cdd8', munOp: .9, txt: '#34465a', halo: '#eef2f6' },
+  ardosia:  { nome: 'Mapa', marAzul: true, tiles: 'cinza', mar: '#c9dce8', fora: TOM_RN[1], foraOp: 1, rn: TOM_RN[0], rnOp: .72, borda: '#34506b', bordaW: 2.4, mun: '#c2cdd8', munOp: .9, txt: '#34465a', halo: '#eef2f6' },
   marfim:   { nome: 'Premium · Marfim e marinho', marAzul: true, tiles: 'cinza', mar: '#1f3b5c', fora: '#e4e0d7', foraOp: .92, rn: '#f3ead6', rnOp: .3, borda: '#1f3b5c', bordaW: 2.6, mun: '#d3cbbb', munOp: .9, txt: '#3d4a5a', halo: '#f7f4ee' },
   grafite:  { nome: 'Premium · Grafite e dourado', marAzul: true, tiles: 'grafite', mar: '#13263a', fora: '#121417', foraOp: .72, rn: '#fff', rnOp: 0, borda: '#c9a96e', bordaW: 2.2, mun: '#636b76', munOp: .9, txt: '#d9cfbd', halo: '#1b1e22' },
   cinza:    { nome: 'Cinza claro', marAzul: true, mar: '#cfe4f2', fora: '#f8f9fa', foraOp: 1, rn: '#e2e5e9', rnOp: 1, borda: '#8c939d', mun: '#d3d7dc', munOp: 1, txt: '#5b636e', halo: '#f4f5f7' },
@@ -403,7 +404,8 @@ function desenhaEscudo(t, cor = '#252a34') { // escudo da rodovia (BR em grafite
   x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 2 * PRT; x.shadowOffsetY = PRT;
   x.fillStyle = cor; caixa(x, 0, 0, w, h, 5, 0); x.fill(); x.shadowColor = 'transparent';
   x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = e; caixa(x, fio(1.4), fio(1.4), w - 2 * fio(1.4), h - 2 * fio(1.4), 3.6, e); x.stroke();
-  x.fillStyle = '#fff'; x.font = fn; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(t, w / 2, px(13.8));
+  const [R, V, A] = [1, 3, 5].map(i => parseInt(cor.substr(i, 2), 16)); // cor clara pede letra escura, como no PDF
+  x.fillStyle = .3 * R + .59 * V + .11 * A > 165 ? '#1b212b' : '#fff'; x.font = fn; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(t, w / 2, px(13.8));
   return fim();
 }
 function desenhaEtiqueta(t) {
@@ -440,7 +442,7 @@ gps.on('geolocate', e => mostraKm({ lng: e.coords.longitude, lat: e.coords.latit
 map.on('styleimagemissing', e => {
   const id = e.id; if (map.hasImage(id)) return;
   if (id.startsWith('pl|')) { const [, br, k] = id.split('|'); map.addImage(id, desenhaPlaca(br, k), { pixelRatio: PRT }); }
-  else if (id.startsWith('esc|')) map.addImage(id, desenhaEscudo('BR-' + id.slice(4)), { pixelRatio: PRT });
+  else if (id.startsWith('esc|')) { const [, br, cor] = id.split('|'); map.addImage(id, desenhaEscudo('BR-' + br, cor), { pixelRatio: PRT }); }
   else if (id.startsWith('cz|')) map.addImage(id, desenhaEscudo('BR-' + id.slice(3), CINZA_BR.p), { pixelRatio: PRT });
   else if (id.startsWith('rn|')) map.addImage(id, desenhaEscudo(id.slice(3), escurece(COR_CLC, .88)), { pixelRatio: PRT });
   else if (id.startsWith('sd|')) { sedesFeitas.add(id); map.addImage(id, desenhaSede(id.slice(3)), { pixelRatio: PR }); }
@@ -449,7 +451,7 @@ map.on('styleimagemissing', e => {
 
 // demais BRs do RN (SNV), em cinza: malha inteira por baixo dos contratos; plaquinha só fora deles
 const gjOutras = fc((D.outras || []).map(o => ({ type: 'Feature', properties: { br: o.br, e: o.e, n: o.n }, geometry: { type: 'LineString', coordinates: o.l } })));
-const CINZA_BR = { 1: { c: '#a3adb9', b: '#fff', w: 1.7, h: 0, p: '#8a94a1' }, 2: { c: '#8691a0', b: '#fff', w: 2.2, h: .8, p: '#707c8b' }, 3: { c: '#616c7a', b: '#fff', w: 2.6, h: .85, p: '#5b6675' } }[+(URLP.get('cinza') || 1)];
+const CINZA_BR = { 1: { c: '#9aa5b2', b: '#fff', w: 1.7, h: 0, p: '#7b8695' }, 2: { c: '#8691a0', b: '#fff', w: 2.2, h: .8, p: '#707c8b' }, 3: { c: '#616c7a', b: '#fff', w: 2.6, h: .85, p: '#5b6675' } }[+(URLP.get('cinza') || 1)];
 const CORES_ROTA = { 0: ['#fff', '#0b1220', '#00c2ff', '#39c8ff'], 1: ['#fff', '#4c1d95', '#8b3dff', '#b794ff'], 2: ['#fff', '#14210a', '#a6f01e', '#b6f24a'], 3: ['#fff', '#0b4fb3', '#2f86ff', '#7db4ff'], 4: ['#fff', '#8f0040', '#ff2d87', '#ff7db4'], 5: ['#fff', '#11151c', '#ffffff', '#ffffff'],
   6: ['#fff', '#0a1f7a', '#5b8cff', '#8fb0ff', [8, 14], [6, 11], [1.5, 3], 0, .6], 7: ['#4d94ff', '#0a1f7a', '#6ea0ff', '#8fb0ff', [7, 12.6], [6, 11], [1.6, 3.2], 8, .6], 8: ['#fff', '#0a1f7a', '#ffffff', '#8fb0ff', [8, 14], [6, 11], [1, 2], 0, .3] };
 let corRotaN = +(URLP.get('rota') || 7);
@@ -499,7 +501,8 @@ map.on('load', async () => {
     map.addLayer({ id: 'rota-c', type: 'line', source: 'rota', layout: lay, paint: { 'line-color': '#0b1220', 'line-width': lg(6, 11) } });
     map.addLayer({ id: 'rota-l', type: 'line', source: 'rota', layout: lay, paint: { 'line-color': '#00c2ff', 'line-width': lg(3, 6) } }); corRota(corRotaN); }
   map.addLayer({ id: 'esc-obr', type: 'symbol', source: 'obr', minzoom: 7, filter: ['all', ['==', ['get', 'e'], 1], ['<', ['get', 'n'], 2]], layout: { 'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 8, 220, 13, 480], 'icon-image': ['concat', 'cz|', ['get', 'br']], 'icon-rotation-alignment': 'viewport', 'icon-padding': 8 } });
-  map.addLayer({ id: 'esc-br', type: 'symbol', source: 'ct', minzoom: 7.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 8, 180, 13, 420], 'icon-image': ['concat', 'esc|', ['get', 'br']],
+  map.addLayer({ id: 'esc-off', type: 'symbol', source: 'ct', minzoom: 7.5, filter: ['==', ['get', 'id'], ''], layout: { 'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 8, 220, 13, 480], 'icon-image': ['concat', 'cz|', ['get', 'br']], 'icon-rotation-alignment': 'viewport', 'icon-padding': 8 } });
+  map.addLayer({ id: 'esc-br', type: 'symbol', source: 'ct', minzoom: 7.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 8, 180, 13, 420], 'icon-image': ['concat', 'esc|', ['get', 'br'], '|', ['get', 'cor']],
     'icon-rotation-alignment': 'viewport', 'icon-padding': 6, 'symbol-sort-key': 5 } });
   const visRn = $('tgClc').checked ? 'visible' : 'none', rnLay = { visibility: visRn, 'icon-image': ['concat', 'rn|', ['get', 'rn']], 'icon-rotation-alignment': 'viewport' };
   map.addLayer({ id: 'esc-rn0', type: 'symbol', source: 'rnP', maxzoom: 9, layout: { ...rnLay, 'icon-padding': 1 } });
@@ -521,7 +524,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'km-pt', type: 'circle', source: 'km', minzoom: 10, filter: ['get', 'int'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['get', 'int'], 2.2, 3.5], 15, ['case', ['get', 'int'], 3.5, 4.5]], 'circle-color': ['case', ['get', 'int'], '#fff', '#ffd400'], 'circle-stroke-color': '#333', 'circle-stroke-width': 1 } });
   map.addLayer({ id: 'km-ptf', type: 'circle', source: 'km', minzoom: 11, filter: ['!', ['get', 'int']], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['get', 'int'], 2.2, 3.5], 15, ['case', ['get', 'int'], 3.5, 4.5]], 'circle-color': ['case', ['get', 'int'], '#fff', '#ffd400'], 'circle-stroke-color': '#333', 'circle-stroke-width': 1 } });
   map.addLayer({ id: 'km-lb', type: 'symbol', source: 'km', minzoom: 13, filter: ['!', ['get', 'int']], layout: { 'icon-image': ['get', 'img'], 'icon-anchor': 'left', 'icon-offset': [6, 0], 'icon-allow-overlap': true } });
-  map.addLayer({ id: 'km-txt', type: 'symbol', source: 'km', minzoom: 8.3, maxzoom: 10, filter: ['all', ['get', 'int'], ['==', ['%', ['get', 'k'], 5], 0]], layout: { 'text-field': ['to-string', ['get', 'k']], 'text-font': ['Open Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 8.3, 9.5, 10, 11], 'text-padding': 3, 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] }, paint: { 'text-color': '#0a5fa0', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.6, 'text-opacity': ['interpolate', ['linear'], ['zoom'], 8.3, 0, 8.6, 1] } });
+  map.addLayer({ id: 'km-txt', type: 'symbol', source: 'km', minzoom: 8.3, maxzoom: 10, filter: ['all', ['get', 'int'], ['==', ['%', ['get', 'k'], 5], 0]], layout: { 'text-field': ['to-string', ['get', 'k']], 'text-font': ['Open Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 8.3, 9.5, 10, 11], 'text-padding': 3, 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] }, paint: { 'text-color': '#26384b', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.6, 'text-opacity': ['interpolate', ['linear'], ['zoom'], 8.3, 0, 8.6, 1] } });
   map.addLayer({ id: 'km-placa', type: 'symbol', source: 'km', minzoom: 10, filter: ['get', 'int'], layout: { 'icon-image': ['get', 'img'], 'icon-anchor': 'bottom', 'icon-allow-overlap': false, 'icon-padding': ['step', ['zoom'], 6, 12, 2, 13, 1], 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] } });
   // pontes
   const D_ = t => Math.round(t * PRT);
@@ -530,7 +533,7 @@ map.on('load', async () => {
   map.addLayer({ id: 'oae', type: 'symbol', source: 'oae', layout: { 'icon-image': porZoom(t => ['concat', `ponte-${t}-`, ['get', 'grupo']]), 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['case', ['get', 'pro'], 1, 0] } });
   map.addLayer({ id: 'oae-pass', type: 'symbol', source: 'oae', filter: ['==', ['get', 'grupo'], 'pass'], layout: { 'icon-image': porZoom(t => ['concat', `pass-${t}-`, ['get', 'n']]), 'icon-allow-overlap': true, 'icon-padding': 8, 'symbol-sort-key': ['get', 'n'] } });
   // nomes de cidades e escudos das BRs por cima das pontes (texto sempre legível)
-  for (const id of ['esc-obr', 'esc-br', 'fora3-pt', 'fora3', 'fora1-pt', 'fora1', 'cid3-pt', 'cid3', 'cid2-pt', 'cid2', 'cid1b-pt', 'cid1b', 'cid1-pt', 'cid1', 'oae-pass', 'esc-rn', 'esc-rn0']) map.moveLayer(id);
+  for (const id of ['esc-obr', 'esc-off', 'esc-br', 'fora3-pt', 'fora3', 'fora1-pt', 'fora1', 'cid3-pt', 'cid3', 'cid2-pt', 'cid2', 'cid1b-pt', 'cid1b', 'cid1-pt', 'cid1', 'oae-pass', 'esc-rn', 'esc-rn0']) map.moveLayer(id);
   // mapa pronto
   prontos = true;
   aplicaTema(URLP.get('tema') || "ardosia");
@@ -556,7 +559,7 @@ function aplicaTema(t) {
   if (T.tiles) vis(BASE_DE[T.tiles], true); // rótulos do fundo (imagem) desligados: cidades em texto vetorial
   aplicaCorRotulos();
   map.setPaintProperty('fundo', 'background-color', T.mar);
-  map.setPaintProperty('rn-fundo', 'fill-color', T.rn); map.setPaintProperty('rn-fundo', 'fill-opacity', T.tiles === 'cinza' && T.rnOp > 0 ? ['interpolate', ['linear'], ['zoom'], 9.2, .93, 10.2, T.rnOp] : T.rnOp); // de longe cobre o nome do estado que vem gravado na imagem do fundo
+  map.setPaintProperty('rn-fundo', 'fill-color', T.rn); map.setPaintProperty('rn-fundo', 'fill-opacity', T.tiles === 'cinza' && T.rnOp > 0 ? ['interpolate', ['linear'], ['zoom'], 9.2, 1, 10.6, T.rnOp, 13, T.rnOp * .6] : T.rnOp); // de longe cobre o nome do estado que vem gravado na imagem do fundo
   map.setPaintProperty('masc', 'fill-color', T.marAzul ? T.mar : T.fora); map.setPaintProperty('masc', 'fill-opacity', T.marAzul ? 1 : T.foraOp);
   for (const id of ['viz', 'viz-l']) map.setLayoutProperty(id, 'visibility', T.marAzul ? 'visible' : 'none');
   map.setPaintProperty('viz', 'fill-color', T.fora); map.setPaintProperty('viz', 'fill-opacity', T.foraOp); map.setPaintProperty('viz-l', 'line-color', T.mun);
@@ -575,8 +578,8 @@ function miniatura(sat) { // prévia real: imagens do fundo (zoom 7) + contorno 
   const fora = `M${x0 - 400},${y0 - 400}H${x1 + 400}V${y1 + 400}H${x0 - 400}Z`;
   const lin = D.contratos.filter(c => !c.vencido).flatMap(c => c.segs.map(sg => `<path d="${caminho(sg.linha.filter((_, i) => i % 4 === 0))}" stroke="${c.cor}" stroke-width="1.7" vector-effect="non-scaling-stroke" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`)).join('');
   return `<svg viewBox="${x0 - p} ${y0 - p} ${x1 - x0 + 2 * p} ${y1 - y0 + 2 * p}" preserveAspectRatio="xMidYMid slice">${img}
-    <path d="${fora}${rn}" fill-rule="evenodd" fill="${sat ? 'rgba(11,15,20,.6)' : 'rgba(238,242,246,.55)'}"/>
-    <path d="${rn}" fill="${sat ? 'none' : 'rgba(223,232,241,.35)'}" stroke="${sat ? '#fff' : '#34506b'}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>${lin}</svg>`;
+    <path d="${fora}${rn}" fill-rule="evenodd" fill="${sat ? 'rgba(11,15,20,.6)' : 'rgba(237,241,245,.8)'}"/>
+    <path d="${rn}" fill="${sat ? 'none' : TOM_RN[0]}" stroke="${sat ? '#fff' : '#34506b'}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>${lin}</svg>`;
 }
 const ctlEstilo = { onAdd() {
   const el = document.createElement('div'); el.className = 'maplibregl-ctrl est';
@@ -626,7 +629,7 @@ const visiveis = new Set(D.contratos.filter(c => !c.vencido).map(c => c.id));
 function aplicaFiltros() {
   if (!prontos) return;
   const ids = ['in', ['get', 'id'], ['literal', [...visiveis]]];
-  map.setFilter('ct-halo', ids); map.setFilter('ct-linha', ['all', ids, ['!', ['get', 'venc']], ['==', ['get', 't'], 0]]); map.setFilter('ct-terra', ['all', ids, ['==', ['get', 't'], 1]]); map.setFilter('ct-venc', ['all', ids, ['get', 'venc']]);
+  map.setFilter('esc-br', ids); map.setFilter('esc-off', ['all', ['!', ids], ['!', ['get', 'venc']]]); map.setFilter('ct-halo', ids); map.setFilter('ct-linha', ['all', ids, ['!', ['get', 'venc']], ['==', ['get', 't'], 0]]); map.setFilter('ct-terra', ['all', ids, ['==', ['get', 't'], 1]]); map.setFilter('ct-venc', ['all', ids, ['get', 'venc']]);
 }
 const bbox = coords => { let b = [180, 90, -180, -90]; for (const [x, y] of coords) b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; return [[b[0], b[1]], [b[2], b[3]]]; };
 const vaiContrato = c => map.fitBounds(bbox(c.segs.flatMap(s => s.linha)), { padding: 40, duration: 900 });
@@ -1018,9 +1021,9 @@ const PDF_PNG = async doc => {
   }
   throw new Error('PNG');
 };
-const PDF_COR = { mar: '#c9dce8', viz: '#edf1f5', vizL: '#cdd6df', rn: '#ffffff', borda: '#34506b', mun: '#c2cdd8', grade: '#a9bccd', txt: '#26384b', fraco: '#7d8a99', marT: '#5a7d9c', cab: '#1b212b', moldura: '#34506b', logo: '#1b212b' };
-async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, clc = false, quadro = 'rn', titulo = 'MAPA DE CONTRATOS', logos = true, legTam = 0, recorte }) {
-  const T = PDF_COR, d = new PDFX.Doc(w, h), L = PDFX.larg, u = w / 1200, e = (base, min) => Math.max(min, base * Math.pow(u, .8)), M = 10 * Math.max(u, .45), CINZA = '#7d8590';
+const PDF_COR = { mar: '#c9dce8', viz: TOM_RN[1], vizL: '#cdd6df', rn: TOM_RN[0], borda: '#34506b', mun: '#c2cdd8', grade: '#a9bccd', txt: '#26384b', fraco: '#7d8a99', marT: '#5a7d9c', cab: '#1b212b', moldura: '#34506b', logo: '#1b212b' };
+async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, clc = false, malha = false, quadro = 'rn', titulo = 'MAPA DE CONTRATOS', logos = true, legTam = 0, recorte }) {
+  const T = PDF_COR, d = new PDFX.Doc(w, h), L = PDFX.larg, u = w / 1200, e = (base, min) => Math.max(min, base * Math.pow(u, .8)), M = 10 * Math.max(u, .45), CINZA = '#7d8590', COR_BR = '#9aa5b2', COR_BR_ESC = '#7b8695';
   const cts = D.contratos.filter(c => ids.includes(c.id)), gps = PROARTE.filter(p => grupos.includes(p.chave));
   const oaes = D.oaes.filter(o => grupos.includes(o.grupo) || (o.g2 !== 'outra' && grupos.includes(o.g2)) || (outras && o.grupo === 'outra'));
   const corO = o => grupos.includes(o.grupo) || o.grupo === 'outra' ? o.grupo : o.g2, corC = c => c.vencido ? CINZA : c.cor;
@@ -1038,7 +1041,7 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
     if (clc) itens.push({ cor: COR_CLC, pont: true, t: CLC.emp, s: CLC.id + ' · vencido · traçado aproximado', k: D.clc.map(r => r.rn).sort() });
     if (outras) itens.push({ ic: 'outra', t: 'Demais pontes', s: 'Fora dos contratos do PROARTE', k: [] });
     itens.forEach(i => { i.kk = i.k.length ? quebra(i.k) : []; i.h = f1 * 1.15 + ft2 * 1.25 * (1 + i.kk.length) + e(3.4, 1.1) * z; });
-    const simb = [['km', passoNum === passo ? `Marco de km (a cada ${passo} km)` : `Marco de km (ponto a cada ${passo}, nº a cada ${passoNum})`], ['rn', 'Limite estadual'], ['mun', 'Limite municipal'], ['sede', 'Sede municipal']];
+    const simb = [['km', passoNum === passo ? `Marco de km (a cada ${passo} km)` : `Marco de km (ponto a cada ${passo}, nº a cada ${passoNum})`], ['rn', 'Limite estadual'], ['mun', 'Limite municipal'], ['sede', 'Sede municipal'], ...(malha ? [['br', 'Demais BRs do RN'], ['brT', 'BR sem pavimento (implantada)'], ['brP', 'BR planejada (não construída)']] : [])];
     // divide os contratos em colunas de altura parecida, sem mudar a ordem
     cols = Math.min(cols, itens.length); let alvo = Math.max(...itens.map(i => i.h), itens.reduce((a, i) => a + i.h, 0) / cols), gr;
     for (;; alvo *= 1.02) { gr = [[]]; let a = 0; for (const i of itens) { if (a + i.h > alvo + .01) { gr.push([]); a = 0; } gr.at(-1).push(i); a += i.h; } if (gr.length <= cols) break; }
@@ -1059,7 +1062,7 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
         } });
       const y0 = py + hc + hs + ha; sec('CONVENÇÕES', y0);
       simb.forEach(([k, s], n) => { const x = px + lc * Math.floor(n / ls) + pad, y = y0 + hs + (n % ls) * ft2 * 1.6, c5 = e(5, 1.8) * z, X = x + c5, Y = y + ft2 * .7, q = e(1.3, .4) * z;
-        if (k === 'km') d.circ(X, Y, e(1.2, .35) * z, { f: '#111111' }); else if (k === 'sede') d.ret(X - q, Y - q, 2 * q, 2 * q, { f: T.txt }); else d.lin([[X - c5, Y], [X + c5, Y]], k === 'rn' ? T.borda : T.mun, k === 'rn' ? e(1.1, .3) : e(.6, .18));
+        if (k === 'km') d.circ(X, Y, e(1.2, .35) * z, { f: '#111111' }); else if (k === 'sede') d.ret(X - q, Y - q, 2 * q, 2 * q, { f: T.txt }); else if (k[0] === 'b') d.lin([[X - c5, Y], [X + c5, Y]], COR_BR, lr * (k === 'brP' ? .45 : .6) * Math.min(1, z * 1.2), k === 'brT' ? [c5 * .5, c5 * .25] : k === 'brP' ? [.01, c5 * .33] : null, k === 'brT' ? 0 : 1); else d.lin([[X - c5, Y], [X + c5, Y]], k === 'rn' ? T.borda : T.mun, k === 'rn' ? e(1.1, .3) : e(.6, .18));
         d.txt(s, x + col, y + ft2, Math.min(ft2, ft2 * li / L(s, ft2)), { c: '#1d242e' }); });
     };
     return { W, H, z, cols, desenha };
@@ -1129,9 +1132,20 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
   // ---- rodovias
   const segs = cts.flatMap(c => c.segs.map(s => ({ c, s, p: s.linha.map(P) })));
   for (const { p } of segs) for (let i = 1; i < p.length; i++) { const [x0, y0] = p[i - 1], [x1, y1] = p[i], m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (G * .7))); for (let j = 0; j <= m; j++) via.add(Math.round((x0 + (x1 - x0) * j / m) / G) + '|' + Math.round((y0 + (y1 - y0) * j / m) / G)); }
+  const cinzas = []; // pedaços que ficam à vista: servem para pôr a plaquinha e para os números não caírem em cima
+  if (malha) {
+    const perto = (x, y) => { const X = Math.round(x / G), Y = Math.round(y / G); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (via.has((X + i) + '|' + (Y + j))) return true; return false; }, passa = [];
+    const est = [null, [lr * 1.9, lr * 1.1], [.01, lr * 1.5]];
+    for (const o of D.outras) { const p = o.l.map(P); let a = [];
+      if (o.n < 2) d.lin(p, '#ffffff', lr * 1.15); d.lin(p, COR_BR, lr * (o.n === 2 ? .45 : .62), est[o.n], o.n === 1 ? 0 : 1);
+      const fecha = () => { if (a.length > 1) cinzas.push({ br: o.br, n: o.n, p: a }); a = []; };
+      for (let i = 1; i < p.length; i++) { const [x0, y0] = p[i - 1], [x1, y1] = p[i], m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (G * .7))); for (let j = i > 1 ? 1 : 0; j <= m; j++) { const x = x0 + (x1 - x0) * j / m, y = y0 + (y1 - y0) * j / m; if (x < FX || x > w - M || y < M || y > h - M || perto(x, y)) fecha(); else { a.push([x, y]); if (o.n < 2) passa.push(Math.round(x / G) + '|' + Math.round(y / G)); } } }
+      fecha(); }
+    passa.forEach(k => via.add(k));
+  }
   if (clc) for (const r of D.clc) for (const l of r.linhas) d.lin(l.map(P), COR_CLC, lr * .75, [.01, lr * 1.5], 1);
   for (const { p } of segs) d.lin(p, '#ffffff', lr * 1.7);
-  for (const { c, p } of segs) d.lin(p, corC(c), lr, c.vencido ? [lr * 2.4, lr * 2] : null, c.vencido ? 0 : 1);
+  for (const { c, s, p } of segs) { const terra = malha && s.br === '437'; d.lin(p, corC(c), lr, c.vencido ? [lr * 2.4, lr * 2] : terra ? [lr * 2.4, lr * 1.2] : null, c.vencido || terra ? 0 : 1); }
 
   // ---- áreas reservadas: legenda, logos, rosa dos ventos, escala
   oc.push([pl[0], pl[1], pl[0] + lg.W, pl[1] + lg.H], lo.q, ro, es);
@@ -1163,7 +1177,9 @@ async function geraPdfMapa({ w, h, passo = 5, ids, grupos = [], outras = false, 
   // ---- etiquetas das BRs (reserva lugar antes dos números)
   const fb = e(6.2, 2.1), bh = fb * 1.5, etq = [];
   const comp = l => l.reduce((a, q, i) => i ? a + Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) : 0, 0);
-  const nomeadas = [...segs.map(({ c, s, p }) => ({ cor: corC(c), tx: 'BR-' + s.br, p })), ...(clc ? D.clc.map(r => ({ cor: COR_CLC, tx: r.rn, um: true, p: r.linhas.map(l => l.map(P)).sort((a, z) => comp(z) - comp(a))[0] })) : [])];
+  const nomeadas = [...segs.map(({ c, s, p }) => ({ cor: corC(c), tx: 'BR-' + s.br, p })), ...(clc ? D.clc.map(r => ({ cor: COR_CLC, tx: r.rn, um: true, p: r.linhas.map(l => l.map(P)).sort((a, z) => comp(z) - comp(a))[0] })) : []),
+    // junta os pedaços vizinhos da mesma BR para não repetir a plaquinha a cada trecho curto
+    ...cinzas.filter(c => c.n < 2).reduce((a, c) => { const u = a.at(-1); if (u && u.br === c.br && Math.hypot(u.p.at(-1)[0] - c.p[0][0], u.p.at(-1)[1] - c.p[0][1]) < w * .02) u.p = u.p.concat(c.p); else a.push({ cor: COR_BR_ESC, tx: 'BR-' + c.br, br: c.br, p: [...c.p] }); return a; }, []).filter(c => comp(c.p) > (L(c.tx, fb, true) + fb) * 1.6)];
   for (const { cor, tx, um: so1, p } of nomeadas) {
     const ac = [0]; for (let i = 1; i < p.length; i++) ac.push(ac[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
     const tot = ac.at(-1), qt = so1 ? 1 : Math.max(1, Math.round(tot / (w * .22))), bw = L(tx, fb, true) + fb * .9;
@@ -1249,7 +1265,8 @@ const pdfUI = (() => {
     D.contratos.map(c => linha('ct', c.id, `<u style="background:${c.vencido ? '#7d8590' : c.cor}"></u>`, curto(c.emp), c.id + ' · ' + c.segs.map(s => 'BR-' + s.br).join(', ') + (c.vencido ? ' · vencido' : ''))).join('')
     + PROARTE.map(p => linha('gp', p.chave, `<i>${ponte(p.chave)}</i>`, curto(p.emp), p.id + ' · ' + (p.desc || p.oaes.length + ' pontes') + (p.vencido ? ' · vencido' : ''))).join('')
     + linha('cl', 'clc', `<u style="background:repeating-linear-gradient(${COR_CLC} 0 5px,transparent 5px 9px)"></u>`, curto(CLC.emp), CLC.id + ' · rodovias estaduais (RN) · vencido')
-    + linha('ou', 'outra', `<i>${ponte('outra')}</i>`, 'Demais pontes', 'fora dos contratos do PROARTE')}</div>
+    + linha('ou', 'outra', `<i>${ponte('outra')}</i>`, 'Demais pontes', 'fora dos contratos do PROARTE')
+    + linha('br', 'malha', '<u style="background:#9aa5b2"></u>', 'Demais BRs do RN', 'em cinza, com trechos sem pavimento e planejados')}</div>
     <h4 class="sp">Título</h4><input type="text" maxlength="60" value="MAPA DE CONTRATOS">
     <h4>Marcos de km a cada</h4><div class="sg" data-g="passo">${[1, 5, 10, 20, 50].map(v => `<button type="button" data-v="${v}">${v} km</button>`).join('')}</div>
     <h4>Tamanho da folha</h4><div class="sg t" data-g="folha">${FOLHAS.map((f, i) => `<button type="button" data-v="${i}">${f[0]}<small>${f[3]}</small></button>`).join('')}</div>
@@ -1267,7 +1284,7 @@ const pdfUI = (() => {
   cv.addEventListener('click', ev => { const b = cv.getBoundingClientRect(); foco = zoom > 1 ? null : [(ev.clientX - b.left) / b.width, (ev.clientY - b.top) / b.height]; zoom = zoom > 1 ? 1 : 3; previa(); });
   new ResizeObserver(() => { if (!el.hidden) previa(); }).observe(pvc);
   const pinta = () => el.querySelectorAll('.sg').forEach(g => g.querySelectorAll('button').forEach(b => { const s = b.dataset.v === String(est[g.dataset.g]); b.classList.toggle('s', s); b.setAttribute('aria-pressed', s); }));
-  const opcoes = () => { const f = FOLHAS[est.folha], m = t => cks.filter(c => c.checked && c.dataset.t === t).map(c => c.dataset.id); return { w: f[1], h: f[2], passo: est.passo, quadro: est.quadro, ids: m('ct'), grupos: m('gp'), outras: m('ou').length > 0, clc: m('cl').length > 0, titulo: tit.value.trim() || 'MAPA DE CONTRATOS', logos: est.logos === 'sim', legTam: +est.leg }; };
+  const opcoes = () => { const f = FOLHAS[est.folha], m = t => cks.filter(c => c.checked && c.dataset.t === t).map(c => c.dataset.id); return { w: f[1], h: f[2], passo: est.passo, quadro: est.quadro, ids: m('ct'), grupos: m('gp'), outras: m('ou').length > 0, clc: m('cl').length > 0, malha: m('br').length > 0, titulo: tit.value.trim() || 'MAPA DE CONTRATOS', logos: est.logos === 'sim', legTam: +est.leg }; };
   const rotulo = () => { ok.textContent = { pdf: 'Salvar PDF', svg: 'Salvar imagem', png: 'Salvar PNG' }[est.fmt]; };
   const aviso = (cls, t) => { av.className = 'av ' + cls; av.textContent = t; };
   // monta o PDF de verdade a cada mudança: o aviso mostra o que vai sair, e o botão só entrega
@@ -1290,7 +1307,7 @@ const pdfUI = (() => {
     let m; try { const g = await PDF_PNG(r.doc); baixa(g.blob, nome); m = ['bo', `PNG salvo: ${nome} (${g.W.toLocaleString('pt-BR')} × ${g.H.toLocaleString('pt-BR')} pixels, ${g.dpi} dpi)`]; } catch (x) { console.error(x); m = ['at', 'Este aparelho não conseguiu gerar o PNG. Salve em PDF ou SVG.']; }
     rotulo(); if (n === vez) { ok.disabled = false; aviso(...m); } };
   const fecha = () => { el.hidden = true; vez++; clearTimeout(rel); pronto = null; };
-  const abre = () => { zoom = 1; rotulo(); for (const c of cks) c.checked = c.dataset.t === 'ct' ? visiveis.has(c.dataset.id) : c.dataset.t === 'cl' ? $('tgClc').checked : c.dataset.t === 'gp' ? $('tg_' + c.dataset.id).checked : false; el.hidden = false; pinta(); calcula(); };
+  const abre = () => { zoom = 1; rotulo(); for (const c of cks) c.checked = c.dataset.t === 'ct' ? visiveis.has(c.dataset.id) : c.dataset.t === 'cl' ? $('tgClc').checked : c.dataset.t === 'gp' ? $('tg_' + c.dataset.id).checked : c.dataset.t === 'br'; el.hidden = false; pinta(); calcula(); };
   el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (ev.target === el || (b && b.classList.contains('px'))) return fecha(); if (!b) return;
     if ('m' in b.dataset) { cks.forEach(c => c.checked = !!b.dataset.m); calcula(); }
     else if (b.dataset.v) { const g = b.parentNode.dataset.g; est[g] = ['quadro', 'logos', 'fmt', 'leg'].includes(g) ? b.dataset.v : +b.dataset.v; pinta(); if (g === 'fmt') rotulo(); else calcula(); }
