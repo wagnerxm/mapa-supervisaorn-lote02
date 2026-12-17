@@ -334,8 +334,10 @@ for (const r of D.clc) {
 }
 const CAMADAS_CLC = ['clc', 'esc-rn0', 'esc-rn'];
 const ctDoKm = (br, k) => D.contratos.find(c => !c.vencido && c.segs.some(s => s.br === br && k >= s.ki && k <= s.kf));
+// algarismos do km: a1, a2, a3 são os nomes das imagens (km de 3 algarismos usa letra um pouco menor)
+const algs = k => { const t = String(k), o = { na: t.length }; [...t].forEach((c, i) => o['a' + (i + 1)] = `nk|${t.length > 2 ? 'p' : 'g'}|${c}`); return o; };
 const gjKm = fc(Object.entries(D.marcos).flatMap(([br, ms]) => ms.map(([k, lon, lat]) => { const int = Number.isInteger(k);
-  return { type: 'Feature', properties: { br, k, int, img: int ? `pl|${br}|${k}` : `lb|km ${f2(k)}` }, geometry: { type: 'Point', coordinates: [lon, lat] } }; })));
+  return { type: 'Feature', properties: { br, k, int, img: int ? `pl|${br}` : `lb|km ${f2(k)}`, ...(int ? algs(k) : {}) }, geometry: { type: 'Point', coordinates: [lon, lat] } }; })));
 // cidades: hierarquia por importância regional (1 = polo, 2 = regional, 3 = demais)
 const semAc = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const POLO = new Set(['natal', 'mossoro', 'parnamirim', 'caico', 'acu', 'currais novos', 'sao goncalo do amarante', 'macaiba', 'ceara-mirim', 'santa cruz', 'pau dos ferros', 'apodi', 'joao camara', 'nova cruz', 'macau']);
@@ -376,7 +378,9 @@ const PONTE_MINI = (cor, px) => `<svg viewBox="0 0 40 40" width="${px}" height="
 const PASS_MINI = px => PASS_SVG(0, px).replace('scale(.0817)', 'scale(.112)').replace(/<rect x="134"[^>]*>/, '').replace(/<rect x="84"[^>]*>/, '<rect x="84" y="84" width="532" height="532" rx="70" fill="#fff"/>').replace(/<rect x="100"[^>]*>/, `<rect x="122" y="122" width="456" height="456" rx="44" fill="${COR_PASS.f}"/>`);
 const FONTE = "'Bahnschrift','DIN Alternate','Arial Narrow',Arial,sans-serif";
 function rrect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
-function desenhaPlaca(br, k) { // placa azul de marco quilométrico com poste
+const ALG = { g: 16, p: 14.5 };
+function desenhaAlg(tam, c) { const fn = `700 ${ALG[tam]}px ${FONTE}`, w = px(largTx(c, fn)), h = px(13), [x, fim] = tela(w, h); x.fillStyle = '#fff'; x.font = fn; x.textBaseline = 'alphabetic'; x.fillText(c, 0, px(12)); return fim(); }
+function desenhaPlaca(br) { // fundo da placa azul de marco quilométrico com poste; o número entra por cima, com os algarismos prontos
   const W = px(40), Hp = px(45), poste = px(15), [x, fim] = tela(W, Hp + poste), e = fio(1.4), lp = fio(2);
   x.fillStyle = '#7b8591'; x.fillRect(px((W - lp) / 2), Hp - 1, lp, poste + 1);
   x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 2 * PRT; x.shadowOffsetY = PRT;
@@ -386,7 +390,6 @@ function desenhaPlaca(br, k) { // placa azul de marco quilométrico com poste
   x.font = `700 9.5px ${FONTE}`; x.fillText('BR-' + br, W / 2, px(13.6));
   x.fillRect(px(5), px(16.4), W - 2 * px(5), fio(1));
   x.font = `700 9.5px ${FONTE}`; x.fillText('km', W / 2, px(25.6));
-  x.font = `700 ${String(k).length > 2 ? 14.5 : 16}px ${FONTE}`; x.fillText(String(k), W / 2, px(38.6));
   return fim();
 }
 const sedesFeitas = new Set();
@@ -441,7 +444,8 @@ gps.on('geolocate', e => mostraKm({ lng: e.coords.longitude, lat: e.coords.latit
 
 map.on('styleimagemissing', e => {
   const id = e.id; if (map.hasImage(id)) return;
-  if (id.startsWith('pl|')) { const [, br, k] = id.split('|'); map.addImage(id, desenhaPlaca(br, k), { pixelRatio: PRT }); }
+  if (id.startsWith('pl|')) map.addImage(id, desenhaPlaca(id.slice(3)), { pixelRatio: PRT });
+  else if (id.startsWith('nk|')) map.addImage(id, desenhaAlg(id[3], id[5]), { pixelRatio: PRT });
   else if (id.startsWith('esc|')) { const [, br, cor] = id.split('|'); map.addImage(id, desenhaEscudo('BR-' + br, cor), { pixelRatio: PRT }); }
   else if (id.startsWith('cz|')) map.addImage(id, desenhaEscudo('BR-' + id.slice(3), CINZA_BR.p), { pixelRatio: PRT });
   else if (id.startsWith('rn|')) map.addImage(id, desenhaEscudo(id.slice(3), escurece(COR_CLC, .88)), { pixelRatio: PRT });
@@ -525,7 +529,11 @@ map.on('load', async () => {
   map.addLayer({ id: 'km-ptf', type: 'circle', source: 'km', minzoom: 11, filter: ['!', ['get', 'int']], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['get', 'int'], 2.2, 3.5], 15, ['case', ['get', 'int'], 3.5, 4.5]], 'circle-color': ['case', ['get', 'int'], '#fff', '#ffd400'], 'circle-stroke-color': '#333', 'circle-stroke-width': 1 } });
   map.addLayer({ id: 'km-lb', type: 'symbol', source: 'km', minzoom: 13, filter: ['!', ['get', 'int']], layout: { 'icon-image': ['get', 'img'], 'icon-anchor': 'left', 'icon-offset': [6, 0], 'icon-allow-overlap': true } });
   map.addLayer({ id: 'km-txt', type: 'symbol', source: 'km', minzoom: 8.3, maxzoom: 10, filter: ['all', ['get', 'int'], ['==', ['%', ['get', 'k'], 5], 0]], layout: { 'text-field': ['to-string', ['get', 'k']], 'text-font': ['Open Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 8.3, 9.5, 10, 11], 'text-padding': 3, 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] }, paint: { 'text-color': '#26384b', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.6, 'text-opacity': ['interpolate', ['linear'], ['zoom'], 8.3, 0, 8.6, 1] } });
-  map.addLayer({ id: 'km-placa', type: 'symbol', source: 'km', minzoom: 10, filter: ['get', 'int'], layout: { 'icon-image': ['get', 'img'], 'icon-anchor': 'bottom', 'icon-allow-overlap': false, 'icon-padding': ['step', ['zoom'], 6, 12, 2, 13, 1], 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] } });
+  for (const br in D.marcos) map.addImage('pl|' + br, desenhaPlaca(br), { pixelRatio: PRT });
+  for (const t in ALG) for (let c = 0; c < 10; c++) map.addImage(`nk|${t}|${c}`, desenhaAlg(t, String(c)), { pixelRatio: PRT });
+  const im = i => [['image', ['get', 'a' + i]], {}], de5 = ['==', ['%', ['get', 'k'], 5], 0];
+  // de longe, de 5 em 5 km; a partir do zoom 12, todas
+  map.addLayer({ id: 'km-placa', type: 'symbol', source: 'km', minzoom: 10, filter: ['step', ['zoom'], ['all', ['get', 'int'], de5], 12, ['get', 'int']], layout: { 'text-field': ['match', ['get', 'na'], 1, ['format', ...im(1)], 2, ['format', ...im(1), ...im(2)], ['format', ...im(1), ...im(2), ...im(3)]], 'text-font': ['Open Sans Bold'], 'text-size': 10, 'text-offset': [-.12, -3], 'text-padding': 0, 'text-max-width': 100, 'icon-image': ['get', 'img'], 'icon-anchor': 'bottom', 'icon-allow-overlap': false, 'icon-padding': ['step', ['zoom'], 6, 12, 2, 13, 1], 'symbol-sort-key': ['case', ['==', ['%', ['get', 'k'], 10], 0], 0, ['==', ['%', ['get', 'k'], 5], 0], 1, 2] } });
   // pontes
   const D_ = t => Math.round(t * PRT);
   await Promise.all(TAM.flatMap(([, t]) => ['trena', 'reab', 'matera', 'outra'].map(async g => { const n = D_(t), c = corGrupo(g); map.addImage(`ponte-${t}-${g}`, await svgImg(t <= 22 ? PONTE_MINI(c, n) : PONTE_SVG(c, escurece(c), n), n), { pixelRatio: PRT }); })
