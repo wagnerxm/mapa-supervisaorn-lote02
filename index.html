@@ -112,6 +112,16 @@
   .gcard .b:active { transform:scale(.97); }
   .gcard .b.p { background:#e7e9ee; color:#13161c; border-color:#e7e9ee; }
   .gcard .b.p:hover { background:#fff; }
+  .gcard .b svg { width:15px; height:15px; vertical-align:-3px; margin-right:6px; }
+  .gcard .ft.tres { flex-wrap:wrap; } .gcard .ft.tres .p { flex:1 0 100%; } .gcard .ft.tres .b { box-sizing:border-box; }
+  #rota { position:absolute; z-index:5; left:50%; bottom:22px; transform:translateX(-50%); width:370px; max-width:calc(100% - 28px); box-sizing:border-box; display:none; background:linear-gradient(160deg,#252a34,#13161c); color:#e7e9ee; border:1px solid rgba(255,255,255,.09); border-radius:16px; box-shadow:0 14px 34px rgba(10,12,16,.45); padding:12px 16px 13px; font:13px/1.35 "Segoe UI",Roboto,Arial,sans-serif; }
+  #rota.on { display:block; } #rota .t { color:#979eab; font-size:12px; padding-right:26px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #rota .n { font-size:20px; font-weight:600; color:#fff; margin:2px 0 1px; font-variant-numeric:tabular-nums; } #rota .n span { color:#39c8ff; }
+  #rota .m { margin:3px 0 0; color:#f3f4f6; } #rota small { display:block; color:#979eab; font-size:11px; }
+  #rota button { font:600 12px "Segoe UI",Roboto,Arial,sans-serif; color:#e7e9ee; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.18); border-radius:9px; padding:7px 11px; margin:9px 7px 0 0; cursor:pointer; } #rota button:hover { background:rgba(255,255,255,.15); }
+  #rota button.x { position:absolute; right:9px; top:8px; margin:0; padding:0; width:26px; height:26px; border:0; background:none; color:#979eab; font-size:19px; line-height:24px; } #rota button.x:hover { background:rgba(255,255,255,.1); }
+  .saida { width:16px; height:16px; border-radius:50%; background:#0b1220; border:4px solid #fff; box-sizing:border-box; box-shadow:0 0 0 2px #00b4f0,0 2px 6px rgba(0,0,0,.5); }
+  .marcando .maplibregl-canvas { cursor:crosshair !important; }
   .pop h3 { margin:0 0 6px; font-size:14px; }
   .pop table { border-collapse:collapse; width:100%; }
   .pop td { padding:2px 4px; border-bottom:1px solid #eee; vertical-align:top; }
@@ -131,7 +141,7 @@
   .escala .en { display:flex; justify-content:space-between; margin-bottom:4px; } .escala .en span { width:0; display:flex; justify-content:center; white-space:nowrap; }
   .escala .es { display:flex; height:6px; border:1px solid #34506b; box-shadow:0 0 0 1px rgba(255,255,255,.7); } .escala .es i { flex:1; background:#34506b; } .escala .es i:nth-child(even) { background:#fff; }
   .mapaEscuro .escala { color:#fff; text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000; } .mapaEscuro .escala .es { border-color:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.45); }
-  @media (max-width: 760px) { .escala { margin-bottom:34px !important; } }
+  @media (max-width: 760px) { .escala { margin-bottom:34px !important; } #rota { bottom:34px; } .maplibregl-ctrl-bottom-left { transition:opacity .2s; } .maplibregl-map:has(.maplibregl-popup) .maplibregl-ctrl-bottom-left, .maplibregl-map:has(#rota.on) .maplibregl-ctrl-bottom-left { opacity:0; visibility:hidden; } }
   .pdfw { position:fixed; inset:0; z-index:60; background:rgba(12,16,22,.5); display:flex; align-items:center; justify-content:center; padding:14px; }
   .pdfw[hidden] { display:none; }
   .pdfw * { box-sizing:border-box; }
@@ -450,6 +460,11 @@ map.on('load', async () => {
   map.addLayer({ id: 'lbl-regiao', type: 'symbol', source: 'regiao', maxzoom: 10, layout: { 'text-field': ['get', 'n'], 'text-font': ['match', ['get', 't'], 'mar', ['literal', FI], ['literal', FS]],
     'text-size': ['interpolate', ['linear'], ['zoom'], 6, 13, 9, ['match', ['get', 't'], 'rn', 17, 13]], 'text-letter-spacing': ['match', ['get', 't'], 'mar', .35, .3], 'text-max-width': 30, 'symbol-sort-key': 0 },
     paint: { 'text-color': ['match', ['get', 't'], 'mar', '#6a8aa6', 'rn', 'rgba(52,80,107,.30)', '#9aa5b2'], 'text-halo-color': 'rgba(255,255,255,.6)', 'text-halo-width': ['match', ['get', 't'], 'rn', 0, 1], 'text-opacity': ['interpolate', ['linear'], ['zoom'], 8.5, 1, 10, 0] } });
+  map.addSource('rota', { type: 'geojson', data: fc([]), tolerance: .15 });
+  { const lay = { 'line-cap': 'round', 'line-join': 'round' }, lg = (a, b) => ['interpolate', ['linear'], ['zoom'], 7, a, 14, b];
+    map.addLayer({ id: 'rota-b', type: 'line', source: 'rota', layout: lay, paint: { 'line-color': '#fff', 'line-width': lg(8, 14) } });
+    map.addLayer({ id: 'rota-c', type: 'line', source: 'rota', layout: lay, paint: { 'line-color': '#0b1220', 'line-width': lg(6, 11) } });
+    map.addLayer({ id: 'rota-l', type: 'line', source: 'rota', layout: lay, paint: { 'line-color': '#00c2ff', 'line-width': lg(3, 6) } }); }
   map.addLayer({ id: 'esc-br', type: 'symbol', source: 'ct', minzoom: 7.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 8, 180, 13, 420], 'icon-image': ['concat', 'esc|', ['get', 'br']],
     'icon-rotation-alignment': 'viewport', 'icon-padding': 6, 'symbol-sort-key': 5 } });
   const visRn = $('tgClc').checked ? 'visible' : 'none', rnLay = { visibility: visRn, 'icon-image': ['concat', 'rn|', ['get', 'rn']], 'icon-rotation-alignment': 'viewport' };
@@ -618,10 +633,10 @@ $('tgKm').addEventListener('change', atualizaKmVis); $('tgOae').addEventListener
 const linhas = rows => rows.filter(r => r[1] !== undefined && r[1] !== null && r[1] !== '').map(([k, v]) => `<div class="r"><span>${k}</span><span>${v}</span></div>`).join('');
 const txtPuro = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; };
 let acaoCard = {};
-const card = ({ eb, titulo, cor, rows, b1, b2 }) => {
-  acaoCard = { b1: b1.go, b2: b2.go, txt: titulo + '\n' + rows.filter(r => r[1] != null && r[1] !== '').map(([k, v]) => k + ': ' + txtPuro(v)).join('\n') };
+const card = ({ eb, titulo, cor, rows, b0, b1, b2 }) => {
+  acaoCard = { b0: b0 && b0.go, b1: b1.go, b2: b2.go, txt: titulo + '\n' + rows.filter(r => r[1] != null && r[1] !== '').map(([k, v]) => k + ': ' + txtPuro(v)).join('\n') };
   return `<div class="gcard"><div class="ac" style="background:${cor}"></div><div class="hd"><div class="eb">${eb}</div><h3>${esc(titulo)}</h3></div><div class="bd">${linhas(rows)}</div>`
-    + `<div class="ft"><a class="b p" data-a="b1"${b1.href ? ` href="${b1.href}" target="_blank" rel="noopener"` : ''}>${b1.t}</a><a class="b" data-a="b2">${b2.t}</a></div></div>`;
+    + `<div class="ft${b0 ? ' tres' : ''}">${b0 ? `<a class="b p" data-a="b0" role="button" tabindex="0">${b0.t}</a>` : ''}<a class="b${b0 ? '' : ' p'}" data-a="b1"${b1.href ? ` href="${b1.href}" target="_blank" rel="noopener"` : ''}>${b1.t}</a><a class="b" data-a="b2">${b2.t}</a></div></div>`;
 };
 const copia = async (txt, el) => {
   try { await navigator.clipboard.writeText(txt); } catch { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
@@ -629,6 +644,7 @@ const copia = async (txt, el) => {
 };
 const gmaps = (lat, lon) => `https://www.google.com/maps?q=${lat},${lon}`;
 const btnMaps = (lat, lon) => ({ t: 'Google Maps', href: gmaps(lat, lon) });
+const btnRota = (lat, lon, nome) => ({ t: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.8 21.2 12 12 21.2 2.8 12z"/><path d="M9 14.8v-2.6a1.4 1.4 0 0 1 1.4-1.4H15M13 8.4l2.4 2.4L13 13.2"/></svg>Como chegar', go: () => comoChegar({ lat, lon, nome }) });
 const btnCoord = (lat, lon) => ({ t: 'Copiar coordenadas', go: el => copia(`${lat.toFixed(6)}, ${lon.toFixed(6)}`, el) });
 const btnDados = { t: 'Copiar dados', go: el => copia(acaoCard.txt, el) };
 const prazoHtml = c => { const p = prazoDe(c.id), t = txPrazo(p).toLowerCase(); return `${parseInt(c.prazo)} dias · ${p.falta < 0 ? `<span class="venc">${t}</span>` : t}`; };
@@ -642,7 +658,7 @@ const popClc = rn => { const r = D.clc.find(x => x.rn === rn); return card({ eb:
   b1: { t: 'Ver no mapa', go: () => map.fitBounds(bbox(r.linhas.flat()), { padding: 40, duration: 900 }) }, b2: btnDados }); };
 const popKm = (br, k, lon, lat) => { const ct = ctDoKm(br, k), int = Number.isInteger(k); return card({ eb: 'Marco quilométrico', titulo: `BR-${br}/RN · km ${f2(k, int ? 0 : 2)}`, cor: ct ? ct.cor : '#0a78c2', rows: [
   ['Contrato', ct ? esc(ct.id) : '–'], ['Empresa', ct ? esc(ct.emp) : '–'], ['Coordenadas', `<span class="mono">${lat.toFixed(5)}, ${lon.toFixed(5)}</span>`]],
-  b1: btnMaps(lat, lon), b2: btnCoord(lat, lon) }); };
+  b0: btnRota(lat, lon, `BR-${br} km ${f2(k, int ? 0 : 2)}`), b1: btnMaps(lat, lon), b2: btnCoord(lat, lon) }); };
 const tituloOae = o => (o.nPass ? o.nPass + '. ' : o.nTrena ? o.nTrena + '. ' : '') + o.nome;
 const popOae = o => { const pro = o.grupo !== 'outra', ct = o.ct && ctPorId[o.ct];
   const dims = o.ext != null ? f2(o.ext) + ' m' + (o.larg != null ? ' × ' + f2(o.larg) + ' m' : '') : null;
@@ -655,15 +671,43 @@ const popOae = o => { const pro = o.grupo !== 'outra', ct = o.ct && ctPorId[o.ct
   ['Reabilitação', o.origem === 'PROARTE' && !o.reab ? 'Prevista na planilha de obras' : null],
   ['Contrato do segmento', ct ? `${esc(ct.id)} – ${esc(ct.emp.split(' ')[0])}` : '–'],
   ['Posição', o.semVgeo ? 'pelo km do documento' : null]],
-  b1: btnMaps(o.lat, o.lon), b2: btnCoord(o.lat, o.lon) }); };
+  b0: btnRota(o.lat, o.lon, o.nome), b1: btnMaps(o.lat, o.lon), b2: btnCoord(o.lat, o.lon) }); };
 let popup = null;
 const abrePopup = (lngLat, html) => { if (popup) popup.remove(); const a = acaoCard; popup = new maplibregl.Popup({ maxWidth: '380px', offset: 12 }).setLngLat(lngLat).setHTML(html).addTo(map);
-  requestAnimationFrame(() => { if (!popup) return; const r = popup.getElement().getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(), g = 14;
-    const dx = r.left < m.left + g ? r.left - m.left - g : r.right > m.right - g ? r.right - m.right + g : 0, dy = r.top < m.top + g ? r.top - m.top - g : r.bottom > m.bottom - g ? r.bottom - m.bottom + g : 0;
+  requestAnimationFrame(() => { if (!popup) return; const r = popup.getElement().getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(), g = 14, gb = innerWidth <= 760 ? 34 : g;
+    const dx = r.left < m.left + g ? r.left - m.left - g : r.right > m.right - g ? r.right - m.right + g : 0, dy = r.top < m.top + g ? r.top - m.top - g : r.bottom > m.bottom - gb ? r.bottom - m.bottom + gb : 0;
     if (dx || dy) map.panBy([dx, dy], { duration: 350 }); });
   popup.getElement().addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.getAttribute('href')) return; e.preventDefault(); const f = a[b.dataset.a]; f && f(b); }); };
+// ---------- rota no próprio mapa (OSRM sobre o OpenStreetMap) ----------
+// a posição de saída só é enviada ao serviço de rotas quando o usuário toca em "Como chegar"
+const SERV_ROTA = ['https://routing.openstreetmap.de/routed-car/route/v1/driving/', 'https://router.project-osrm.org/route/v1/driving/'];
+const pnRota = document.createElement('div'); pnRota.id = 'rota'; pnRota.setAttribute('role', 'status'); map.getContainer().appendChild(pnRota);
+let rotaDest = null, rotaVez = 0, rotaSaida = null, rotaPino = null, marcando = false;
+const dadosRota = c => { const f = map.getSource('rota'); f && f.setData(c ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } } : fc([])); };
+const modoMarcar = on => { marcando = on; map.getContainer().classList.toggle('marcando', on); };
+function painelRota(html, mudar) { pnRota.innerHTML = `<button class="x" data-r="x" aria-label="Fechar rota">×</button><div class="t">Rota até ${esc(rotaDest.nome)}</div>${html}${mudar ? '<button data-r="m">Mudar saída</button>' : ''}`; pnRota.classList.add('on'); }
+function fechaRota() { rotaVez++; modoMarcar(false); pnRota.classList.remove('on'); dadosRota(null); if (rotaSaida) { rotaSaida.remove(); rotaSaida = null; } if (rotaPino) { rotaPino.remove(); rotaPino = null; } rotaDest = null; }
+function pedeSaida(msg) { rotaVez++; dadosRota(null); modoMarcar(true); painelRota(`<div class="m">${msg}</div>`); }
+pnRota.addEventListener('click', e => { e.stopPropagation(); const a = e.target.dataset.r; if (a === 'x') fechaRota(); else if (a === 'm') pedeSaida('Toque no mapa para marcar de onde você vai sair.'); else if (a === 't') comoChegar(rotaDest); });
+const pegaRota = async (o, d) => { for (const u of SERV_ROTA) { try {
+  const r = await fetch(`${u}${o.lon.toFixed(5)},${o.lat.toFixed(5)};${d.lon.toFixed(5)},${d.lat.toFixed(5)}?overview=full&geometries=geojson`, { signal: AbortSignal.timeout(12000), referrerPolicy: 'strict-origin-when-cross-origin' });
+  const j = await r.json(); if (j.code === 'Ok') return j.routes[0]; if (j.code === 'NoRoute') return null; } catch {} } return undefined; };
+const txTempo = s => { const m = Math.max(1, Math.round(s / 60)), h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; };
+async function tracaRota(o) { const vez = ++rotaVez, d = rotaDest; modoMarcar(false);
+  if (rotaSaida) rotaSaida.remove(); { const el = document.createElement('div'); el.className = 'saida'; rotaSaida = new maplibregl.Marker({ element: el }).setLngLat([o.lon, o.lat]).addTo(map); }
+  painelRota('<div class="m">Calculando a rota…</div>');
+  const r = await pegaRota(o, d); if (vez !== rotaVez) return;
+  if (!r) return painelRota(`<div class="m">${r === null ? 'Não há caminho por estrada a partir desse ponto.' : 'Não consegui calcular a rota. Confira a internet e tente de novo.'}</div>${r === null ? '' : '<button data-r="t">Tentar de novo</button>'}`, true);
+  const c = r.geometry.coordinates; dadosRota(c);
+  painelRota(`<div class="n">${f2(r.distance / 1000, 1)} km <span>· ${txTempo(r.duration)}</span></div><small>Saindo ${o.gps ? 'da sua posição' + (o.prec > 1000 ? ' (aproximada)' : '') : 'do ponto marcado'} · tempo estimado, sem trânsito</small>`, true);
+  map.fitBounds(bbox([...c, [o.lon, o.lat], [d.lon, d.lat]]), { padding: { top: 70, left: innerWidth <= 760 ? 60 : 90, right: 60, bottom: pnRota.offsetHeight + 60 }, maxZoom: 15, duration: 900 }); }
+function comoChegar(d) { if (popup) popup.remove(); fechaRota(); rotaDest = d; rotaPino = new maplibregl.Marker({ color: '#e5322d' }).setLngLat([d.lon, d.lat]).addTo(map); const vez = ++rotaVez, semGps = () => vez === rotaVez && pedeSaida('Não consegui a sua localização. Toque no mapa para marcar de onde você vai sair.');
+  painelRota('<div class="m">Buscando a sua localização…</div>', true);
+  if (!navigator.geolocation) return semGps();
+  navigator.geolocation.getCurrentPosition(p => vez === rotaVez && tracaRota({ lat: p.coords.latitude, lon: p.coords.longitude, gps: true, prec: p.coords.accuracy }), semGps, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }); }
 const CLICAVEIS = ['oae-pass', 'oae', 'km-placa', 'km-lb', 'km-pt', 'km-ptf', 'ct-linha', 'ct-venc', 'clc'];
 map.on('click', e => {
+  if (marcando) return tracaRota({ lon: e.lngLat.lng, lat: e.lngLat.lat });
   const f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], { layers: CLICAVEIS.filter(l => map.getLayer(l)) })[0];
   if (!f) return mostraKm(e.lngLat);
   const p = f.properties, L_ = f.layer.id;
